@@ -1,28 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Merit Leaderboard & Gamecards | AcadPulse{% endblock %}
+{% block title %}Merit Leaderboard &amp; Engine | AcadPulse{% endblock %}
 
 {% block content %}
-<!-- Apple Glass Heading -->
+<!-- Page Heading -->
 <div class="apple-glass-heading glass-hover p-4 mb-4 reveal-on-scroll">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
     <div>
       <div class="d-flex align-items-center gap-2 mb-1">
-        <span class="badge px-3 py-1 font-monospace" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">
-          <i class="bi bi-trophy-fill me-1"></i> INSTITUTIONAL LEADERBOARD
+        <span class="telemetry-badge-sharp">
+          <i class="bi bi-trophy-fill me-1"></i> INSTITUTIONAL MERIT ENGINE
         </span>
-        <span class="small font-monospace text-muted">CORE SORTING ENGINE</span>
+        <span class="small font-monospace text-muted">NORMALIZED 100% SCALE &bull; 10-POINT SGPA</span>
       </div>
-      <h2 class="fw-bold mb-1 text-white">Merit List &amp; Candidate Gamecards</h2>
-      <p class="mb-0 small text-muted">Generate dynamic rankings, switch evaluation tracks, and inspect student gamecards in real-time.</p>
+      <h2 class="fw-bold mb-1">Dynamic Merit List &amp; Ranking Telemetry</h2>
+      <p class="mb-0 small text-muted">Compare sorting algorithms, evaluate custom Stack RPN weightages, and inspect real-time student rankings.</p>
     </div>
-    <div class="d-flex gap-2 align-items-center">
-      <!-- View Mode Switcher -->
-      <div class="btn-group p-1 rounded-pill" style="background: #f1f5f9; border: 1px solid #e2e8f0;">
-        <button class="btn btn-sm text-white px-3 py-1 rounded-pill active" id="viewCardsBtn">
-          <i class="bi bi-grid-fill me-1 text-warning"></i> Gamecards
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      <div class="btn-group p-1 rounded-pill border bg-light" role="group">
+        <button type="button" class="btn btn-sm rounded-pill px-3 btn-primary" id="viewCardsBtn">
+          <i class="bi bi-grid-3x3-gap-fill me-1"></i> Cards
         </button>
-        <button class="btn btn-sm text-muted px-3 py-1 rounded-pill" id="viewTableBtn">
-          <i class="bi bi-table me-1"></i> Data Table
+        <button type="button" class="btn btn-sm rounded-pill px-3 btn-outline-light border-0" id="viewTableBtn">
+          <i class="bi bi-table me-1"></i> Table
         </button>
       </div>
       <button class="btn btn-outline-light btn-sm" onclick="window.print()">
@@ -35,198 +34,216 @@
   </div>
 </div>
 
-<!-- Evaluation Track & Stack Formula Console -->
-<div class="card p-3 mb-4 glass-hover reveal-on-scroll delay-1">
-  <div class="row g-3">
-    <!-- Presets -->
-    <div class="col-lg-5 border-end border-secondary border-opacity-25">
-      <label class="form-label small fw-bold text-white mb-2"><i class="bi bi-sliders me-1 text-primary"></i>Evaluation Criteria Track</label>
-      <div class="d-flex flex-column gap-2">
+<!-- Controls Panel -->
+<div class="card p-4 mb-4 glass-hover reveal-on-scroll delay-1">
+  <div class="row g-4 align-items-start">
+    <!-- Subject & Track -->
+    <div class="col-lg-4">
+      <label class="form-label small fw-bold text-muted font-monospace mb-2">
+        <i class="bi bi-book me-1 text-info"></i> 1. Subject &amp; Criteria Track
+      </label>
+      <select id="meritSubjectSelect" class="form-select form-select-sm font-monospace mb-2">
+        <option value="DS">CS201 - Data Structures</option>
+        <option value="COA">CS202 - Computer Organization &amp; Arch</option>
+        <option value="DM">CS203 - Discrete Mathematics</option>
+        <option value="ALL">All 3 Subjects (Combined Average)</option>
+      </select>
+      <div class="d-flex flex-column gap-1 small mt-2">
         <div class="form-check">
-          <input class="form-check-input" type="radio" name="criteriaTrack" id="track1" value="(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)" checked>
-          <label class="form-check-label small text-white" for="track1">
-            <strong>Track 1 (Institutional Standard)</strong>: 30% MSE + 50% ESE + 20% Lab
-          </label>
+          <input class="form-check-input criteria-radio" type="radio" name="criteriaTrack" id="track1" value="(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)" checked>
+          <label class="form-check-label" for="track1"><strong>Standard:</strong> 30% MSE + 50% ESE + 20% Lab</label>
         </div>
         <div class="form-check">
-          <input class="form-check-input" type="radio" name="criteriaTrack" id="track2" value="(MSE * 0.2) + (ESE * 0.3) + (LAB * 0.25) + (PROJ * 0.25)">
-          <label class="form-check-label small text-white" for="track2">
-            <strong>Track 2 (Project &amp; Lab Heavy)</strong>: 20% MSE + 30% ESE + 25% Lab + 25% Proj
-          </label>
+          <input class="form-check-input criteria-radio" type="radio" name="criteriaTrack" id="track2" value="(MSE * 0.2) + (ESE * 0.3) + (LAB * 0.25) + (PROJ * 0.25)">
+          <label class="form-check-label" for="track2"><strong>Practical:</strong> 20% MSE + 30% ESE + 25% Lab + 25% Proj</label>
         </div>
         <div class="form-check">
-          <input class="form-check-input" type="radio" name="criteriaTrack" id="track3" value="(MSE * 0.4) + (ESE * 0.6)">
-          <label class="form-check-label small text-white" for="track3">
-            <strong>Track 3 (Theory Centric)</strong>: 40% MSE + 60% ESE
-          </label>
+          <input class="form-check-input criteria-radio" type="radio" name="criteriaTrack" id="track3" value="(MSE * 0.4) + (ESE * 0.6)">
+          <label class="form-check-label" for="track3"><strong>Theory Only:</strong> 40% MSE + 60% ESE</label>
         </div>
       </div>
     </div>
 
-    <!-- Formula Input -->
-    <div class="col-lg-4 border-end border-secondary border-opacity-25">
-      <label class="form-label small fw-bold text-white mb-2"><i class="bi bi-stack me-1 text-info"></i>Custom Infix Stack Formula</label>
+    <!-- Custom Infix Formula & Real Postfix RPN -->
+    <div class="col-lg-5">
+      <label class="form-label small fw-bold text-muted font-monospace mb-2">
+        <i class="bi bi-stack me-1 text-info"></i> 2. Shunting-Yard Stack Formula
+      </label>
       <div class="input-group input-group-sm mb-2">
-        <input type="text" id="customFormula" class="form-control font-monospace" value="(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)">
-        <button class="btn btn-primary" id="applyFormulaBtn">Apply</button>
+        <input type="text" id="customFormulaInput" class="form-control font-monospace" value="(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)">
+        <button class="btn btn-primary" id="applyFormulaBtn">Compute</button>
       </div>
-      <div class="small text-muted font-monospace">
-        <span>Postfix RPN:</span>
-        <span id="postfixPreview" class="complexity-tag ms-1">MSE 0.3 * ESE 0.5 * + LAB 0.2 * +</span>
+      <div class="p-2 rounded bg-light border font-monospace small">
+        <div class="text-muted" style="font-size: 0.72rem;">POSTFIX RPN (GENERATED BY STACK):</div>
+        <div class="fw-bold text-info" id="postfixPreview">MSE 0.3 * ESE 0.5 * + LAB 0.2 * +</div>
+      </div>
+      <div class="small text-muted mt-2">
+        Each component is normalized to 0–100% (<code>MSE/30</code>, <code>ESE/50</code>, <code>LAB/20</code>, <code>PROJ/20</code>), and <strong>SGPA = Score / 10</strong> (max 10.0).
       </div>
     </div>
 
-    <!-- Algorithm & Filter -->
+    <!-- Sorting Engine & Top-K -->
     <div class="col-lg-3">
-      <label class="form-label small fw-bold text-white mb-2"><i class="bi bi-cpu me-1 text-warning"></i>Sorting Engine</label>
-      <select id="algoSelect" class="form-select form-select-sm mb-2">
-        <option value="heapsort" selected>In-Place Heapsort (Unit 5)</option>
-        <option value="quicksort">Quick Sort Median-of-3 (Unit 1)</option>
-        <option value="mergesort">Merge Sort Divide &amp; Conquer (Unit 1)</option>
+      <label class="form-label small fw-bold text-muted font-monospace mb-2">
+        <i class="bi bi-cpu me-1 text-info"></i> 3. Sorting Engine
+      </label>
+      <select id="algoSelect" class="form-select form-select-sm font-monospace mb-2">
+        <option value="heapsort">Binary Heapsort — O(N log N)</option>
+        <option value="mergesort">Merge Sort (Stable) — O(N log N)</option>
+        <option value="quicksort">Quick Sort (Median-of-3)</option>
       </select>
-      <select id="topKSelect" class="form-select form-select-sm">
-        <option value="ALL">Show All Cadets</option>
-        <option value="3">Top 3 Apex Podium</option>
-        <option value="6">Top 6 Scholars</option>
-        <option value="10">Top 10 Percentile</option>
+      <select id="topKSelect" class="form-select form-select-sm font-monospace">
+        <option value="ALL">Show All 75 Students</option>
+        <option value="10">Top 10 Scholars</option>
+        <option value="5">Top 5 Scholars</option>
+        <option value="3">Top 3 Podium</option>
       </select>
     </div>
   </div>
 </div>
 
-<!-- Telemetry Summary Ribbon -->
-<div class="row g-3 mb-4">
-  <div class="col-md-4 reveal-on-scroll delay-1">
-    <div class="stat-card p-3 glass-hover">
-      <div class="stat-label">Rank #1 Apex Scholar</div>
-      <div class="h4 fw-bold text-white mb-0 mt-1" id="goldMedalistName">–</div>
-      <div class="small text-muted font-monospace" id="goldMedalistScore">–</div>
+<!-- Real Telemetry & Distribution Summary -->
+<div class="row g-3 mb-4 reveal-on-scroll delay-2">
+  <div class="col-md-3">
+    <div class="stat-card border-warning p-3">
+      <div class="stat-label">Rank #1 Topper</div>
+      <div class="h5 fw-bold mb-1" id="topperName">–</div>
+      <div class="font-monospace small text-muted" id="topperMeta">–</div>
     </div>
   </div>
-  <div class="col-md-4 reveal-on-scroll delay-2">
-    <div class="stat-card border-success p-3 glass-hover">
-      <div class="stat-label">Score Spread (High &mdash; Low)</div>
-      <div class="h4 fw-bold mb-0 mt-1" style="color: #0f766e;" id="scoreRange">–</div>
-      <div class="small text-muted font-monospace">Percentile Range 100% &mdash; 0%</div>
+  <div class="col-md-3">
+    <div class="stat-card border-success p-3">
+      <div class="stat-label">Score Spread (High – Low)</div>
+      <div class="h5 fw-bold mb-1 text-info" id="scoreRange">–</div>
+      <div class="font-monospace small text-muted" id="cohortDist">–</div>
     </div>
   </div>
-  <div class="col-md-4 reveal-on-scroll delay-3">
-    <div class="stat-card border-warning p-3 glass-hover">
-      <div class="stat-label">Big-O Execution Telemetry</div>
-      <div class="h4 fw-bold mb-0 mt-1" style="color: #fbbf24;" id="complexityLabel">O(N log N)</div>
-      <div class="small text-muted font-monospace" id="algoMetrics">High-Speed Engine</div>
+  <div class="col-md-3">
+    <div class="stat-card p-3">
+      <div class="stat-label">Real Algorithm Work</div>
+      <div class="h5 fw-bold mb-1" id="algoComps">–</div>
+      <div class="font-monospace small text-muted" id="algoSwaps">–</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card p-3">
+      <div class="stat-label">Complexity &amp; Runtime</div>
+      <div class="h5 fw-bold mb-1" id="algoBigO">O(N log N)</div>
+      <div class="font-monospace small text-muted" id="algoMetaText">–</div>
     </div>
   </div>
 </div>
 
-<!-- VIEW 1: GAMECARD ROSTER VIEW (DEFAULT) -->
-<div id="gamecardRosterContainer" class="mb-4 reveal-on-scroll">
-  <div class="game-card-grid" id="fullGamecardGrid">
-    <div class="p-4 text-center text-muted col-12">Generating candidate gamecards with Core Engine...</div>
+<!-- Cards Container -->
+<div id="cardsViewContainer">
+  <div class="game-card-grid" id="meritCardsGrid">
+    <div class="p-5 text-center text-muted col-12">Computing merit rankings...</div>
   </div>
 </div>
 
-<!-- VIEW 2: SCROLLABLE COCKPIT DATA TABLE VIEW -->
-<div id="dataTableContainer" class="card p-0 d-none glass-hover mb-4 reveal-on-scroll">
-  <div class="card-header py-3 d-flex justify-content-between align-items-center">
-    <h6 class="fw-bold mb-0 text-white"><i class="bi bi-list-ol me-2 text-primary"></i>Ranked Cadets Ledger</h6>
-    <span class="badge px-3 py-1 font-monospace" style="background: rgba(13, 148, 136, 0.10); color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.28);">
-      Cockpit Scroll Active
-    </span>
-  </div>
-  <div class="cockpit-scroll" style="max-height: 480px;">
-    <table class="table table-hover align-middle mb-0" id="meritTable">
-      <thead>
-        <tr>
-          <th>Rank</th>
-          <th>PRN</th>
-          <th>Cadet Name</th>
-          <th>Division</th>
-          <th>MSE (30)</th>
-          <th>ESE (50)</th>
-          <th>Lab (20)</th>
-          <th>Overall Score</th>
-          <th>SGPA</th>
-          <th>Percentile</th>
-          <th>Standing</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td colspan="11" class="text-center py-4 text-muted">Computing merit rankings...</td></tr>
-      </tbody>
-    </table>
+<!-- Data Table Container -->
+<div id="tableViewContainer" class="d-none">
+  <div class="card p-0 glass-hover">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="meritTable">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>PRN &amp; Roll</th>
+            <th>Student Name</th>
+            <th>Div</th>
+            <th>MSE (30)</th>
+            <th>ESE (50)</th>
+            <th>LAB (20)</th>
+            <th>PROJ (20)</th>
+            <th>Score (%)</th>
+            <th>SGPA (10)</th>
+            <th>Percentile</th>
+            <th>Standing</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="12" class="text-center py-4 text-muted">Generating merit list...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-let currentRankedList = [];
+let currentView = 'cards';
 
-async function generateMerit() {
-  const formula = document.getElementById('customFormula').value;
+async function generateMeritList() {
+  const subject = document.getElementById('meritSubjectSelect').value;
+  const formula = document.getElementById('customFormulaInput').value;
   const algorithm = document.getElementById('algoSelect').value;
+  const topK = document.getElementById('topKSelect').value;
 
   const res = await apiFetch('/api/ranking/generate', {
     method: 'POST',
-    body: JSON.stringify({
-      subject: 'DS',
-      formula: formula,
-      algorithm: algorithm
-    })
+    body: JSON.stringify({ subject, formula, algorithm })
   });
 
   if (res.status === 'success') {
-    const { ranked_students, algorithm: algoInfo } = res.data;
-    currentRankedList = ranked_students;
-    document.getElementById('complexityLabel').textContent = algoInfo.complexity;
-    document.getElementById('algoMetrics').textContent = `${algoInfo.name} • ${algoInfo.passes} passes`;
+    let ranked = res.data.ranked_students;
+    const meta = res.data.algorithm;
 
-    renderMeritViews();
+    // Update Postfix RPN preview with real stack output
+    document.getElementById('postfixPreview').textContent = meta.postfix || '–';
+
+    // Distribution counts across full cohort
+    const c90 = ranked.filter(s => s.composite_score >= 90).length;
+    const c75 = ranked.filter(s => s.composite_score >= 75 && s.composite_score < 90).length;
+    const c60 = ranked.filter(s => s.composite_score < 75).length;
+
+    if (ranked.length > 0) {
+      const top = ranked[0];
+      const low = ranked[ranked.length - 1];
+      document.getElementById('topperName').textContent = top.name;
+      document.getElementById('topperMeta').textContent = `${top.composite_score}% • SGPA ${top.sgpa}/10 • PRN ${top.prn}`;
+      document.getElementById('scoreRange').textContent = `${top.composite_score}% – ${low.composite_score}%`;
+      document.getElementById('cohortDist').textContent = `90%+: ${c90} | 75–89%: ${c75} | <75%: ${c60}`;
+    }
+
+    document.getElementById('algoComps').textContent = `${meta.comparisons} comparisons`;
+    document.getElementById('algoSwaps').textContent = `${meta.swaps} swaps/writes • ${meta.stable ? 'Stable' : 'In-place'}`;
+    document.getElementById('algoBigO').textContent = meta.complexity;
+    document.getElementById('algoMetaText').textContent = `${meta.name} • ${meta.elapsed_ms} ms`;
+
+    if (topK !== 'ALL') {
+      ranked = ranked.slice(0, parseInt(topK, 10));
+    }
+
+    renderCardsView(ranked);
+    renderTableView(ranked);
   }
 }
 
-function renderMeritViews() {
-  const topK = document.getElementById('topKSelect').value;
-  let list = currentRankedList;
-  if (topK !== 'ALL') {
-    list = list.slice(0, parseInt(topK));
-  }
+function renderCardsView(ranked) {
+  const grid = document.getElementById('meritCardsGrid');
+  if (!grid) return;
 
-  if (list.length === 0) return;
-
-  const topper = currentRankedList[0];
-  const lowest = currentRankedList[currentRankedList.length - 1];
-  document.getElementById('goldMedalistName').textContent = topper.name;
-  document.getElementById('goldMedalistScore').textContent = `${topper.composite_score}% • SGPA ${topper.sgpa} • PRN ${topper.prn}`;
-  document.getElementById('scoreRange').textContent = `${topper.composite_score}% – ${lowest.composite_score}%`;
-
-  // 1. Render Gamecard Grid
-  const cardGrid = document.getElementById('fullGamecardGrid');
-  cardGrid.innerHTML = list.map((s, idx) => {
-    let tierClass = s.rank === 1 ? 'game-card-apex' : (s.rank === 2 ? 'game-card-diamond' : (s.rank === 3 ? 'game-card-epic' : ''));
-    let badgeClass = s.rank === 1 ? 'badge-gold' : (s.rank === 2 ? 'badge-silver' : (s.rank === 3 ? 'badge-bronze' : 'bg-secondary text-white'));
-    let fillClass = s.rank === 1 ? 'fill-gold' : (s.rank === 2 ? 'fill-cyan' : (s.composite_score < 40 ? 'fill-danger' : ''));
-    let delayMod = (idx % 4) + 1;
-    let delayClass = `delay-${delayMod}`;
+  grid.innerHTML = ranked.map(s => {
+    let tierClass = s.rank === 1 ? 'game-card-apex' : (s.rank <= 3 ? 'game-card-diamond' : 'game-card-epic');
+    let fillClass = s.rank === 1 ? 'fill-gold' : (s.rank <= 3 ? 'fill-cyan' : (s.composite_score < 60 ? 'fill-danger' : ''));
+    let rankBadgeClass = s.rank === 1 ? 'badge-gold' : (s.rank === 2 ? 'badge-silver' : (s.rank === 3 ? 'badge-bronze' : 'bg-secondary bg-opacity-10 text-secondary border'));
 
     return `
-      <div class="game-card ${tierClass} reveal-on-scroll ${delayClass}">
-        <div class="d-flex justify-content-between align-items-start mb-2">
+      <div class="game-card ${tierClass}">
+        <div class="d-flex justify-content-between align-items-start mb-3">
           <div class="d-flex align-items-center gap-2">
             <div class="game-avatar">${s.name.charAt(0)}</div>
             <div>
-              <h6 class="fw-bold mb-0 text-white">${s.name}</h6>
-              <div class="font-monospace small text-muted">PRN: ${s.prn}</div>
+              <h6 class="fw-bold mb-0">${s.name}</h6>
+              <div class="font-monospace small text-muted">PRN: ${s.prn} &bull; Div ${s.division}</div>
             </div>
           </div>
-          <span class="badge ${badgeClass} font-monospace px-2 py-1">
-            #${s.rank}
-          </span>
+          <span class="badge ${rankBadgeClass} font-monospace px-2 py-1">#${s.rank}</span>
         </div>
 
-        <!-- Flattened Metrics Row (Eliminating nested card container) -->
-        <div class="d-flex justify-content-between align-items-baseline mb-3 pb-2 border-bottom border-secondary border-opacity-10">
+        <div class="d-flex justify-content-between align-items-baseline mb-3 pb-2 border-bottom">
           <div>
             <div class="metric-caption">SCORE</div>
             <div class="metric-number-sm">${s.composite_score}<span class="metric-unit">%</span></div>
@@ -237,146 +254,96 @@ function renderMeritViews() {
           </div>
           <div class="text-end">
             <div class="metric-caption">SGPA</div>
-            <span class="score-pill-neutral">${s.sgpa}</span>
+            <span class="score-pill-neutral">${s.sgpa} / 10</span>
           </div>
         </div>
 
-        <!-- Power Meters -->
         <div class="mb-2">
-          <div class="d-flex justify-content-between small font-monospace mb-1" style="color: #64748b;">
+          <div class="d-flex justify-content-between small font-monospace mb-1 text-muted">
             <span>MSE (30)</span>
-            <span class="text-white">${s.mse}</span>
+            <strong class="text-dark">${s.mse}</strong>
           </div>
           <div class="stat-meter-track">
-            <div class="stat-meter-fill ${fillClass}" style="width: ${(s.mse / 30) * 100}%"></div>
+            <div class="stat-meter-fill ${fillClass}" style="width: ${Math.min(100, (s.mse / 30) * 100)}%"></div>
           </div>
         </div>
 
-        <div class="mb-2">
-          <div class="d-flex justify-content-between small font-monospace mb-1" style="color: #64748b;">
+        <div>
+          <div class="d-flex justify-content-between small font-monospace mb-1 text-muted">
             <span>ESE (50)</span>
-            <span class="text-white">${s.ese}</span>
+            <strong class="text-dark">${s.ese}</strong>
           </div>
           <div class="stat-meter-track">
-            <div class="stat-meter-fill ${fillClass}" style="width: ${(s.ese / 50) * 100}%"></div>
+            <div class="stat-meter-fill ${fillClass}" style="width: ${Math.min(100, (s.ese / 50) * 100)}%"></div>
           </div>
-        </div>
-
-        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-25 mt-2">
-          <span class="badge bg-secondary bg-opacity-25 border border-secondary border-opacity-50 text-white font-monospace">Div ${s.division} &bull; ${s.batch || 'A1'}</span>
-          <span class="badge font-monospace ${s.badge_color === 'gold' ? 'badge-gold' : (s.badge_color === 'danger' ? 'bg-danger text-white' : 'bg-success bg-opacity-25 text-success border border-success')}">
-            ${s.badge}
-          </span>
         </div>
       </div>
     `;
   }).join('');
+}
 
-  if (typeof initScrollReveal === 'function') {
-    initScrollReveal(cardGrid);
-  }
-
-  // Re-attach dynamic mouse specular reflection to the newly created gamecards
-  document.querySelectorAll('.game-card').forEach(card => {
-    card.addEventListener('mousemove', (e) => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-      card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
-    });
-  });
-
-  // 2. Render Data Table
+function renderTableView(ranked) {
   const tbody = document.querySelector('#meritTable tbody');
-  tbody.innerHTML = list.map(s => {
-    let rankBadge = `<span class="badge bg-secondary font-monospace">#${s.rank}</span>`;
-    if (s.rank === 1) rankBadge = `<span class="badge badge-gold font-monospace"><i class="bi bi-award-fill"></i> #1</span>`;
-    else if (s.rank === 2) rankBadge = `<span class="badge badge-silver font-monospace">#2</span>`;
-    else if (s.rank === 3) rankBadge = `<span class="badge badge-bronze font-monospace">#3</span>`;
+  if (!tbody) return;
+
+  tbody.innerHTML = ranked.map(s => {
+    let badgeHtml = `<span class="badge bg-success bg-opacity-10 text-success">${s.badge}</span>`;
+    if (s.badge_color === 'gold') badgeHtml = `<span class="badge badge-gold">${s.badge}</span>`;
+    else if (s.badge_color === 'danger') badgeHtml = `<span class="badge bg-danger bg-opacity-10 text-danger">${s.badge}</span>`;
 
     return `
       <tr>
-        <td>${rankBadge}</td>
-        <td><code class="font-monospace text-info">${s.prn}</code></td>
+        <td><strong class="font-monospace">#${s.rank}</strong></td>
+        <td>
+          <div class="font-monospace small text-info fw-semibold">${s.prn}</div>
+          <div class="small text-muted">Roll: ${s.roll_no || '–'}</div>
+        </td>
         <td>
           <div class="d-flex align-items-center">
-            <span class="avatar-circle me-2">${s.name.charAt(0)}</span>
-            <span class="fw-bold text-white">${s.name}</span>
+            <span class="avatar-circle">${s.name.charAt(0)}</span>
+            <span class="fw-bold">${s.name}</span>
           </div>
         </td>
-        <td><span class="badge border border-secondary text-secondary">Div ${s.division}</span></td>
-        <td>${s.mse}</td>
-        <td>${s.ese}</td>
-        <td>${s.lab}</td>
-        <td><strong class="text-white">${s.composite_score}%</strong></td>
-        <td><span class="badge bg-success bg-opacity-25 text-success border border-success">${s.sgpa}</span></td>
-        <td><strong>${s.percentile}%</strong></td>
-        <td>
-          <span class="badge font-monospace ${s.badge_color === 'gold' ? 'badge-gold' : (s.badge_color === 'danger' ? 'bg-danger text-white' : 'bg-success bg-opacity-25 text-success border border-success')}">
-            ${s.badge}
-          </span>
-        </td>
+        <td><span class="badge bg-secondary bg-opacity-10 text-secondary font-monospace">Div ${s.division}</span></td>
+        <td class="font-monospace">${s.mse}</td>
+        <td class="font-monospace">${s.ese}</td>
+        <td class="font-monospace">${s.lab}</td>
+        <td class="font-monospace">${s.proj}</td>
+        <td><strong class="text-info fs-6">${s.composite_score}%</strong></td>
+        <td><span class="score-pill-neutral">${s.sgpa}</span></td>
+        <td class="font-monospace text-muted">${s.percentile}%</td>
+        <td>${badgeHtml}</td>
       </tr>
     `;
   }).join('');
 }
 
-// Switch between Gamecards View and Table View
-const viewCardsBtn = document.getElementById('viewCardsBtn');
-const viewTableBtn = document.getElementById('viewTableBtn');
-const cardsContainer = document.getElementById('gamecardRosterContainer');
-const tableContainer = document.getElementById('dataTableContainer');
-
-viewCardsBtn.addEventListener('click', () => {
-  viewCardsBtn.classList.add('active', 'text-white');
-  viewCardsBtn.classList.remove('text-muted');
-  viewTableBtn.classList.remove('active', 'text-white');
-  viewTableBtn.classList.add('text-muted');
-
-  cardsContainer.classList.remove('d-none');
-  tableContainer.classList.add('d-none');
+document.getElementById('viewCardsBtn').addEventListener('click', () => {
+  document.getElementById('cardsViewContainer').classList.remove('d-none');
+  document.getElementById('tableViewContainer').classList.add('d-none');
+  document.getElementById('viewCardsBtn').className = 'btn btn-sm rounded-pill px-3 btn-primary';
+  document.getElementById('viewTableBtn').className = 'btn btn-sm rounded-pill px-3 btn-outline-light border-0';
 });
 
-viewTableBtn.addEventListener('click', () => {
-  viewTableBtn.classList.add('active', 'text-white');
-  viewTableBtn.classList.remove('text-muted');
-  viewCardsBtn.classList.remove('active', 'text-white');
-  viewCardsBtn.classList.add('text-muted');
-
-  tableContainer.classList.remove('d-none');
-  cardsContainer.classList.add('d-none');
+document.getElementById('viewTableBtn').addEventListener('click', () => {
+  document.getElementById('cardsViewContainer').classList.add('d-none');
+  document.getElementById('tableViewContainer').classList.remove('d-none');
+  document.getElementById('viewTableBtn').className = 'btn btn-sm rounded-pill px-3 btn-primary';
+  document.getElementById('viewCardsBtn').className = 'btn btn-sm rounded-pill px-3 btn-outline-light border-0';
 });
 
-// Track Switcher
-document.querySelectorAll('input[name="criteriaTrack"]').forEach(radio => {
-  radio.addEventListener('change', (e) => {
-    document.getElementById('customFormula').value = e.target.value;
-    updatePostfixPreview(e.target.value);
-    generateMerit();
+document.querySelectorAll('.criteria-radio').forEach(r => {
+  r.addEventListener('change', (e) => {
+    document.getElementById('customFormulaInput').value = e.target.value;
+    generateMeritList();
   });
 });
 
-async function updatePostfixPreview(formula) {
-  const res = await apiFetch('/api/ranking/formula-eval', {
-    method: 'POST',
-    body: JSON.stringify({ formula, mse: 30, ese: 50, lab: 20, proj: 20 })
-  });
-  if (res.status === 'success' && res.postfix) {
-    document.getElementById('postfixPreview').textContent = res.postfix;
-  }
-}
+document.getElementById('applyFormulaBtn').addEventListener('click', generateMeritList);
+document.getElementById('meritSubjectSelect').addEventListener('change', generateMeritList);
+document.getElementById('algoSelect').addEventListener('change', generateMeritList);
+document.getElementById('topKSelect').addEventListener('change', generateMeritList);
 
-document.getElementById('applyFormulaBtn').addEventListener('click', () => {
-  const formula = document.getElementById('customFormula').value;
-  updatePostfixPreview(formula);
-  generateMerit();
-});
-
-document.getElementById('algoSelect').addEventListener('change', generateMerit);
-document.getElementById('topKSelect').addEventListener('change', renderMeritViews);
-
-document.addEventListener('DOMContentLoaded', () => {
-  generateMerit();
-  updatePostfixPreview(document.getElementById('customFormula').value);
-});
+document.addEventListener('DOMContentLoaded', generateMeritList);
 </script>
 {% endblock %}

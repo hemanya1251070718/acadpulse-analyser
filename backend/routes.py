@@ -114,7 +114,28 @@ def dsa_sparse_matrix():
 
 @api.route("/dsa/graph-analysis", methods=["GET"])
 def dsa_graph_analysis():
-    res = DSAService.run_graph_analysis()
+    students = DataManager.get_all()
+    res = DSAService.run_graph_analysis(students)
+    return jsonify(res)
+
+@api.route("/dsa/hash-lookup", methods=["GET"])
+def dsa_hash_lookup():
+    prn = request.args.get("prn", "1251070718")
+    strategy = request.args.get("strategy", "linear")
+    students = DataManager.get_all()
+    res = DSAService.hash_lookup(students, prn=prn, strategy=strategy)
+    return jsonify(res)
+
+@api.route("/dsa/bst-range", methods=["GET"])
+def dsa_bst_range():
+    try:
+        min_s = float(request.args.get("min", 75))
+        max_s = float(request.args.get("max", 100))
+    except (ValueError, TypeError):
+        min_s, max_s = 75.0, 100.0
+    subject = request.args.get("subject", "DS")
+    students = DataManager.get_all()
+    res = DSAService.bst_range_query(students, min_score=min_s, max_score=max_s, subject=subject)
     return jsonify(res)
 
 @api.route("/dsa/scheduler", methods=["GET", "POST"])
