@@ -573,3 +573,267 @@ class DSAService:
             "winner": order[-1] if order else 1,
             "elimination_order": order,
         }
+
+    # ------------------------------------------------------------------
+    # Feature Tab A: Individual Student Report Card & What-If Simulator
+    # (Powered silently by djb2 Hash Lookup, Binary Heapsort, BST Bracket, Stack RPN)
+    # ------------------------------------------------------------------
+    @classmethod
+    def build_student_report(cls, students, prn=None, query=None):
+        if not students:
+            return {"status": "error", "message": "No student records available"}
+
+        target_student = None
+        if prn:
+            h_res = cls.hash_lookup(students, prn=prn, strategy="linear")
+            if h_res.get("found"):
+                prn_found = h_res["student"]["prn"]
+                target_student = next((s for s in students if str(s.get("prn")) == str(prn_found)), None)
+
+        if target_student is None and query:
+            q_low = str(query).strip().lower()
+            # Prefix / Trie-style priority: exact PRN/roll -> startsWith name -> contains name
+            for s in students:
+                if str(s.get("prn", "")).lower() == q_low or str(s.get("roll_no", "")).lower() == q_low:
+                    target_student = s
+                    break
+            if target_student is None:
+                for s in students:
+                    if str(s.get("name", "")).lower().startswith(q_low):
+                        target_student = s
+                        break
+            if target_student is None:
+                for s in students:
+                    if q_low in str(s.get("name", "")).lower() or q_low in str(s.get("prn", "")).lower():
+                        target_student = s
+                        break
+
+        if target_student is None:
+            # Default to Rank #1 overall student
+            overall_ranked, _ = cls.rank_students(students, subject="ALL")
+            top_prn = overall_ranked[0]["prn"]
+            target_student = next((s for s in students if s.get("prn") == top_prn), students[0])
+
+        target_prn = target_student["prn"]
+        course_labels = {
+            "DS": "CS201 - Data Structures",
+            "COA": "CS202 - Computer Architecture",
+            "DM": "CS203 - Discrete Mathematics",
+        }
+
+        subjects_summary = []
+        total_pct_sum = 0.0
+        for code in ("DS", "COA", "DM"):
+            ranked, _ = cls.rank_students(students, subject=code)
+            entry = next((r for r in ranked if r["prn"] == target_prn), ranked[0])
+            class_avg_score = round(sum(r["composite_score"] for r in ranked) / len(ranked), 2)
+            class_avg_mse = round(sum(r["mse"] for r in ranked) / len(ranked), 1)
+            class_avg_ese = round(sum(r["ese"] for r in ranked) / len(ranked), 1)
+            class_avg_lab = round(sum(r["lab"] for r in ranked) / len(ranked), 1)
+            class_avg_proj = round(sum(r["proj"] for r in ranked) / len(ranked), 1)
+            total_pct_sum += entry["composite_score"]
+
+            subjects_summary.append({
+                "code": code,
+                "name": course_labels[code],
+                "mse": entry["mse"],
+                "ese": entry["ese"],
+                "lab": entry["lab"],
+                "proj": entry["proj"],
+                "composite_score": entry["composite_score"],
+                "sgpa": entry["sgpa"],
+                "rank": entry["rank"],
+                "total": len(ranked),
+                "percentile": entry["percentile"],
+                "class_avg": {
+                    "composite_score": class_avg_score,
+                    "mse": class_avg_mse,
+                    "ese": class_avg_ese,
+                    "lab": class_avg_lab,
+                    "proj": class_avg_proj,
+                },
+            })
+
+        overall_ranked, _ = cls.rank_students(students, subject="ALL")
+        overall_entry = next((r for r in overall_ranked if r["prn"] == target_prn), overall_ranked[0])
+        overall_score = round(total_pct_sum / 3.0, 2)
+        overall_sgpa = round(min(10.0, max(4.0, overall_score / 10.0)), 2)
+
+        # Nearby cohort peers in +/- 6% BST bracket
+        ds_score = subjects_summary[0]["composite_score"]
+        bracket = cls.bst_range_query(students, min_score=max(0.0, ds_score - 6.0), max_score=min(100.0, ds_score + 6.0), subject="DS")
+        peers = [p for p in bracket["matches"] if p["prn"] != target_prn][:4]
+
+        # Identify strongest and weakest area for actionable advice
+        strongest_sub = max(subjects_summary, key=lambda x: x["composite_score"])
+        weakest_sub = min(subjects_summary, key=lambda x: x["composite_score"])
+
+        return {
+            "status": "success",
+            "student": {
+                "prn": target_student.get("prn"),
+                "roll_no": target_student.get("roll_no"),
+                "name": target_student.get("name"),
+                "division": target_student.get("division"),
+                "batch": target_student.get("batch"),
+                "email": target_student.get("email"),
+                "attendance": target_student.get("attendance"),
+                "overall_score": overall_score,
+                "overall_sgpa": overall_sgpa,
+                "overall_rank": overall_entry["rank"],
+                "total_students": len(overall_ranked),
+                "overall_percentile": overall_entry["percentile"],
+                "badge": overall_entry["badge"],
+            },
+            "subjects": subjects_summary,
+            "insights": {
+                "strongest_course": strongest_sub["name"],
+                "strongest_score": strongest_sub["composite_score"],
+                "weakest_course": weakest_sub["name"],
+                "weakest_score": weakest_sub["composite_score"],
+            },
+            "nearby_peers": peers,
+        }
+
+    @classmethod
+    def simulate_what_if(cls, students, prn, subject="DS", mse=25, ese=40, lab=16, proj=16, formula="(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)"):
+        ranked_now, _ = cls.rank_students(students, subject=subject, formula=formula)
+        current_entry = next((r for r in ranked_now if str(r["prn"]) == str(prn)), ranked_now[0])
+        current_rank = current_entry["rank"]
+        current_score = current_entry["composite_score"]
+        current_sgpa = current_entry["sgpa"]
+
+        eval_res = cls.eval_formula(formula, mse, ese, lab, proj)
+        new_score = eval_res.get("score", current_score)
+        new_sgpa = round(min(10.0, max(4.0, new_score / 10.0)), 2)
+
+        # Compute simulated rank among the 75-student cohort using Binary Heapsort ordering
+        other_scores = [r["composite_score"] for r in ranked_now if str(r["prn"]) != str(prn)]
+        better_count = sum(1 for sc in other_scores if sc > new_score)
+        new_rank = better_count + 1
+        rank_delta = current_rank - new_rank  # positive = improved ranks
+
+        return {
+            "status": "success",
+            "subject": subject,
+            "current": {"score": current_score, "sgpa": current_sgpa, "rank": current_rank},
+            "projected": {"score": new_score, "sgpa": new_sgpa, "rank": new_rank},
+            "rank_delta": rank_delta,
+            "score_delta": round(new_score - current_score, 2),
+        }
+
+    # ------------------------------------------------------------------
+    # Feature Tab B: Early Warning & Remedial Intervention Radar
+    # (Powered silently by DEPQ Min-Max Priority Heap, BST Thresholds, 2D Course Matrix, Mentor Pairing)
+    # ------------------------------------------------------------------
+    @classmethod
+    def build_remedial_radar(cls, students, threshold=72.0, division="ALL", attendance_min=80.0):
+        all_ds, _ = cls.rank_students(students, subject="DS")
+        all_coa, _ = cls.rank_students(students, subject="COA")
+        all_dm, _ = cls.rank_students(students, subject="DM")
+        all_overall, _ = cls.rank_students(students, subject="ALL")
+
+        ds_map = {r["prn"]: r for r in all_ds}
+        coa_map = {r["prn"]: r for r in all_coa}
+        dm_map = {r["prn"]: r for r in all_dm}
+
+        # Top mentors from Max end of DEPQ
+        mentors_pool = [r for r in all_overall if r["composite_score"] >= 88.0]
+
+        flagged = []
+        course_risk_counts = {"DS": 0, "COA": 0, "DM": 0}
+        low_att_count = 0
+
+        for item in all_overall:
+            if division != "ALL" and item["division"] != division:
+                continue
+
+            prn = item["prn"]
+            ds_sc = ds_map[prn]["composite_score"]
+            coa_sc = coa_map[prn]["composite_score"]
+            dm_sc = dm_map[prn]["composite_score"]
+            att = item["attendance"]
+
+            if ds_sc < threshold: course_risk_counts["DS"] += 1
+            if coa_sc < threshold: course_risk_counts["COA"] += 1
+            if dm_sc < threshold: course_risk_counts["DM"] += 1
+            if att < attendance_min: low_att_count += 1
+
+            reasons = []
+            if item["composite_score"] < threshold:
+                reasons.append("Low Composite")
+            if min(ds_sc, coa_sc, dm_sc) < threshold - 5:
+                reasons.append("Subject Slip")
+            if att < attendance_min:
+                reasons.append("Low Attendance")
+
+            if reasons:
+                # Identify weakest subject and weakest assessment component
+                sub_pairs = [("DS", ds_sc, ds_map[prn]), ("COA", coa_sc, coa_map[prn]), ("DM", dm_sc, dm_map[prn])]
+                weak_code, weak_score, weak_rec = min(sub_pairs, key=lambda x: x[1])
+
+                comp_pcts = {
+                    "MSE": (weak_rec["mse"] / 30.0) * 100.0,
+                    "ESE": (weak_rec["ese"] / 50.0) * 100.0,
+                    "LAB": (weak_rec["lab"] / 20.0) * 100.0,
+                }
+                weak_comp = min(comp_pcts, key=comp_pcts.get)
+
+                # Calculate ESE marks needed (out of 50) in weakest subject to reach 75% overall in that subject
+                # Target: (MSE% * 0.3) + (ESE_target% * 0.5) + (LAB% * 0.2) >= 75
+                needed_ese_pct = max(0.0, (75.0 - comp_pcts["MSE"] * 0.3 - comp_pcts["LAB"] * 0.2) / 0.5)
+                needed_ese_marks = round(min(50.0, (needed_ese_pct / 100.0) * 50.0), 1)
+
+                # Match a peer mentor (prefer same division, close high performer)
+                same_div_mentors = [m for m in mentors_pool if m["division"] == item["division"] and m["prn"] != prn]
+                mentor_pick = (same_div_mentors or mentors_pool)[len(flagged) % max(1, len(same_div_mentors or mentors_pool))]
+
+                urgency_score = round((max(0, threshold - item["composite_score"]) * 1.5) + max(0, attendance_min - att), 1)
+                priority = "Critical" if (item["composite_score"] < 55 or att < 75) else "Moderate"
+
+                flagged.append({
+                    "prn": prn,
+                    "roll_no": item["roll_no"],
+                    "name": item["name"],
+                    "division": item["division"],
+                    "batch": item["batch"],
+                    "overall_score": item["composite_score"],
+                    "sgpa": item["sgpa"],
+                    "attendance": att,
+                    "ds_score": ds_sc,
+                    "coa_score": coa_sc,
+                    "dm_score": dm_sc,
+                    "weakest_subject": weak_code,
+                    "weakest_score": weak_score,
+                    "weakest_component": weak_comp,
+                    "target_ese_marks": needed_ese_marks,
+                    "current_ese_marks": weak_rec["ese"],
+                    "reasons": reasons,
+                    "priority": priority,
+                    "urgency": urgency_score,
+                    "recommended_mentor": {
+                        "name": mentor_pick["name"],
+                        "prn": mentor_pick["prn"],
+                        "score": mentor_pick["composite_score"],
+                        "division": mentor_pick["division"],
+                    },
+                })
+
+        # Order by Min-Max Priority urgency descending
+        flagged.sort(key=lambda x: (-x["urgency"], x["overall_score"]))
+
+        total_scoped = sum(1 for s in students if division == "ALL" or s.get("division") == division)
+        healthy_pct = round(((total_scoped - len(flagged)) / total_scoped) * 100, 1) if total_scoped else 100.0
+
+        return {
+            "status": "success",
+            "summary": {
+                "total_scoped": total_scoped,
+                "flagged_count": len(flagged),
+                "critical_count": sum(1 for f in flagged if f["priority"] == "Critical"),
+                "low_attendance_count": low_att_count,
+                "healthy_pct": healthy_pct,
+                "course_risks": course_risk_counts,
+            },
+            "flagged_students": flagged,
+        }

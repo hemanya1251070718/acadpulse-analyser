@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Early Warning &amp; Remedial Radar | AcadPulse{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="apple-glass-heading glass-hover p-4 mb-4 reveal-on-scroll">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="telemetry-badge-sharp">
+          <i class="bi bi-shield-exclamation me-1"></i> EARLY WARNING &amp; MENTORING RADAR
+        </span>
+        <span class="small font-monospace text-muted">PROACTIVE INTERVENTION QUEUE</span>
+      </div>
+      <h2 class="fw-bold mb-1">At-Risk Detection &amp; Remedial Action Center</h2>
+      <p class="mb-0 small text-muted">Automatically flags students falling behind in any course or attendance, calculates exact recovery targets, and matches peer mentors.</p>
+    </div>
+    <div>
+      <button class="btn btn-primary btn-sm" id="exportRadarCsvBtn">
+        <i class="bi bi-download me-1"></i> Export Intervention List
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Threshold Filters -->
+<div class="card p-3 mb-4 reveal-on-scroll delay-1">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-bold text-muted font-monospace mb-1">Score Alert Threshold</label>
+      <select id="radarThreshold" class="form-select form-select-sm font-monospace">
+        <option value="65">Strict: Below 65%</option>
+        <option value="72" selected>Standard: Below 72%</option>
+        <option value="78">Proactive: Below 78%</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-bold text-muted font-monospace mb-1">Minimum Attendance Target</label>
+      <select id="radarAttMin" class="form-select form-select-sm font-monospace">
+        <option value="75">University Minimum (75%)</option>
+        <option value="80" selected>Department Standard (80%)</option>
+        <option value="85">Honor Standard (85%)</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-bold text-muted font-monospace mb-1">Filter Division</label>
+      <select id="radarDivision" class="form-select form-select-sm font-monospace">
+        <option value="ALL">All Divisions (A &amp; B)</option>
+        <option value="A">Division A</option>
+        <option value="B">Division B</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- 4 Summary KPIs -->
+<div class="row g-3 mb-4 reveal-on-scroll delay-2">
+  <div class="col-6 col-md-3">
+    <div class="stat-card border-success p-3">
+      <div class="stat-label">Cohort On-Track Rate</div>
+      <div class="stat-value text-info" id="radHealthyPct">–%</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card border-warning p-3">
+      <div class="stat-label">Students Flagged</div>
+      <div class="stat-value" id="radFlaggedCount">–</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card border-danger p-3">
+      <div class="stat-label">Critical Priority</div>
+      <div class="stat-value text-danger" id="radCriticalCount">–</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card p-3">
+      <div class="stat-label">Low Attendance Alerts</div>
+      <div class="stat-value" id="radAttCount">–</div>
+    </div>
+  </div>
+</div>
+
+<!-- Subject Bottleneck Bar Card -->
+<div class="card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill me-2 text-info"></i>Subject-Wise Risk Distribution</h6>
+    <span class="small text-muted">Students scoring below selected threshold per course</span>
+  </div>
+  <div class="row g-3" id="courseRiskBars">
+    <div class="col-12 text-muted small">Analyzing courses...</div>
+  </div>
+</div>
+
+<!-- Prioritized Action Queue Table -->
+<div class="card p-0 glass-hover">
+  <div class="card-header py-3 d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0"><i class="bi bi-list-check me-2 text-info"></i>Prioritized Student Intervention Queue</h6>
+    <span class="small font-monospace text-muted" id="radQueueCount">0 cases</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="radarTable">
+      <thead>
+        <tr>
+          <th>Priority</th>
+          <th>Student</th>
+          <th>Overall &amp; Attendance</th>
+          <th>Weakest Course</th>
+          <th>ESE Recovery Target</th>
+          <th>Matched Peer Mentor</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td colspan="7" class="text-center py-4 text-muted">Scanning cohort records...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentFlagged = [];
+
+async function loadRadar() {
+  const threshold = document.getElementById('radarThreshold').value;
+  const attMin = document.getElementById('radarAttMin').value;
+  const division = document.getElementById('radarDivision').value;
+
+  const res = await apiFetch(`/api/analytics/remedial-radar?threshold=${threshold}&attendance_min=${attMin}&division=${division}`);
+  if (res.status !== 'success') return;
+
+  const s = res.summary;
+  currentFlagged = res.flagged_students || [];
+
+  document.getElementById('radHealthyPct').textContent = `${s.healthy_pct}%`;
+  document.getElementById('radFlaggedCount').textContent = s.flagged_count;
+  document.getElementById('radCriticalCount').textContent = s.critical_count;
+  document.getElementById('radAttCount').textContent = s.low_attendance_count;
+  document.getElementById('radQueueCount').textContent = `${currentFlagged.length} student(s) prioritized`;
+
+  // Course Risk Bars
+  const courses = [
+    { code: 'DS', name: 'CS201 - Data Structures', count: s.course_risks.DS },
+    { code: 'COA', name: 'CS202 - Computer Architecture', count: s.course_risks.COA },
+    { code: 'DM', name: 'CS203 - Discrete Mathematics', count: s.course_risks.DM },
+  ];
+  document.getElementById('courseRiskBars').innerHTML = courses.map(c => {
+    const pct = s.total_scoped ? Math.round((c.count / s.total_scoped) * 100) : 0;
+    return `
+      <div class="col-md-4">
+        <div class="p-3 rounded bg-light border">
+          <div class="d-flex justify-content-between small fw-bold mb-2">
+            <span>${c.name}</span>
+            <span class="font-monospace text-danger">${c.count} students (${pct}%)</span>
+          </div>
+          <div class="stat-meter-track">
+            <div class="stat-meter-fill fill-danger" style="width: ${Math.min(100, pct * 2)}%"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Render Table
+  const tbody = document.querySelector('#radarTable tbody');
+  if (currentFlagged.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-success fw-semibold">All students in this scope meet the selected score and attendance targets.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = currentFlagged.map(f => {
+    const prioBadge = f.priority === 'Critical'
+      ? '<span class="badge bg-danger">Critical</span>'
+      : '<span class="badge bg-warning">Moderate</span>';
+    const reasonsHtml = f.reasons.map(r => `<span class="badge bg-secondary bg-opacity-10 text-secondary me-1">${r}</span>`).join('');
+    return `
+      <tr>
+        <td>
+          <div>${prioBadge}</div>
+          <div class="mt-1">${reasonsHtml}</div>
+        </td>
+        <td>
+          <a href="/student-profile?prn=${f.prn}" class="fw-bold text-decoration-none text-dark">${f.name}</a>
+          <div class="font-monospace small text-muted">${f.prn} &bull; Div ${f.division}</div>
+        </td>
+        <td>
+          <div><strong class="text-info">${f.overall_score}%</strong> <span class="small text-muted">(SGPA ${f.sgpa})</span></div>
+          <div class="small font-monospace ${f.attendance < parseFloat(attMin) ? 'text-danger fw-bold' : 'text-muted'}">Att: ${f.attendance}%</div>
+        </td>
+        <td>
+          <div class="fw-semibold">${f.weakest_subject}: <span class="text-danger">${f.weakest_score}%</span></div>
+          <div class="small text-muted">Weakest area: <strong>${f.weakest_component}</strong></div>
+        </td>
+        <td>
+          <div class="font-monospace small">Current ESE: <strong>${f.current_ese_marks}/50</strong></div>
+          <div class="font-monospace small text-info fw-bold">Target ESE: ${f.target_ese_marks}/50</div>
+        </td>
+        <td>
+          <a href="/student-profile?prn=${f.recommended_mentor.prn}" class="fw-semibold text-decoration-none text-dark">${f.recommended_mentor.name}</a>
+          <div class="small font-monospace text-muted">${f.recommended_mentor.score}% &bull; Div ${f.recommended_mentor.division}</div>
+        </td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-primary me-1" onclick="showToast('Assigned peer mentor ${f.recommended_mentor.name} to ${f.name}', 'success')">
+            <i class="bi bi-calendar-check me-1"></i> Assign
+          </button>
+          <a href="/student-profile?prn=${f.prn}" class="btn btn-sm btn-outline-light">Report</a>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+document.getElementById('exportRadarCsvBtn').addEventListener('click', () => {
+  if (!currentFlagged.length) {
+    showToast('No flagged students to export.', 'warning');
+    return;
+  }
+  const headers = ['Priority', 'PRN', 'Name', 'Division', 'Overall_%', 'SGPA', 'Attendance_%', 'Weakest_Course', 'Target_ESE', 'Peer_Mentor'];
+  const rows = currentFlagged.map(f => [
+    f.priority, f.prn, `"${f.name}"`, f.division, f.overall_score, f.sgpa, f.attendance, f.weakest_subject, f.target_ese_marks, `"${f.recommended_mentor.name}"`
+  ].join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'acadpulse_remedial_interventions.csv';
+  link.click();
+});
+
+['radarThreshold', 'radarAttMin', 'radarDivision'].forEach(id => {
+  document.getElementById(id).addEventListener('change', loadRadar);
+});
+
+document.addEventListener('DOMContentLoaded', loadRadar);
+</script>
+{% endblock %}

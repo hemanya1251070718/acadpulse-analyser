@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% block title %}Student Report Card &amp; Simulator | AcadPulse{% endblock %}
+
+{% block content %}
+<!-- Page Heading + Quick Lookup -->
+<div class="apple-glass-heading glass-hover p-4 mb-4 reveal-on-scroll">
+  <div class="row g-3 align-items-center">
+    <div class="col-lg-6">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="telemetry-badge-sharp">
+          <i class="bi bi-person-vcard-fill me-1"></i> INDIVIDUAL STUDENT REPORT CARD
+        </span>
+        <span class="small font-monospace text-muted">MULTI-SUBJECT &amp; TARGET SIMULATOR</span>
+      </div>
+      <h2 class="fw-bold mb-1">Student Performance &amp; Grade Simulator</h2>
+      <p class="mb-0 small text-muted">Inspect a student's complete marks across all 3 courses, compare with class averages, and simulate target SGPA scenarios.</p>
+    </div>
+    <div class="col-lg-6">
+      <div class="d-flex gap-2 align-items-center flex-wrap justify-content-lg-end">
+        <div class="input-group input-group-sm" style="max-width: 310px;">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" id="studentLookupInput" list="studentDatalist" class="form-control font-monospace" placeholder="Search Name, Roll No, or PRN...">
+          <datalist id="studentDatalist"></datalist>
+          <button class="btn btn-primary" id="studentLookupBtn">Open</button>
+        </div>
+        <button class="btn btn-outline-light btn-sm" onclick="window.print()">
+          <i class="bi bi-printer me-1"></i> Print
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Student Identity + 4 Key KPIs -->
+<div class="card p-4 mb-4 reveal-on-scroll delay-1">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 pb-3 mb-3 border-bottom">
+    <div class="d-flex align-items-center gap-3">
+      <div class="game-avatar" style="width:54px; height:54px; font-size:1.35rem;" id="rcAvatar">H</div>
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <h4 class="fw-bold mb-0" id="rcName">Loading student...</h4>
+          <span class="badge bg-success bg-opacity-10 text-success font-monospace" id="rcBadge">–</span>
+        </div>
+        <div class="small text-muted font-monospace mt-1" id="rcIdentityMeta">PRN: – &bull; Roll: – &bull; Division: –</div>
+      </div>
+    </div>
+    <div class="text-lg-end small">
+      <div class="text-muted">Attendance Record</div>
+      <div class="fs-5 fw-bold text-info" id="rcAttendance">–%</div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-6 col-md-3">
+      <div class="stat-card p-3">
+        <div class="stat-label">Overall Score</div>
+        <div class="stat-value" id="rcOverallScore">–</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card border-success p-3">
+        <div class="stat-label">Cumulative SGPA</div>
+        <div class="stat-value text-info" id="rcOverallSgpa">–</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card border-warning p-3">
+        <div class="stat-label">Cohort Rank</div>
+        <div class="stat-value" id="rcOverallRank">–</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card p-3">
+        <div class="stat-label">Percentile</div>
+        <div class="stat-value" id="rcPercentile">–</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Course Breakdown Cards (DS, COA, DM) -->
+<div class="row g-4 mb-4" id="rcSubjectsRow">
+  <div class="col-12 text-center text-muted py-4">Loading course breakdown...</div>
+</div>
+
+<!-- Chart vs Class Average + What-If Simulator -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card p-4 h-100">
+      <h6 class="fw-bold mb-1"><i class="bi bi-bar-chart-line me-2 text-info"></i>Student vs Class Average</h6>
+      <p class="small text-muted mb-3">Subject-wise percentage comparison against the 75-student cohort mean.</p>
+      <div style="height: 240px;">
+        <canvas id="rcCompareChart"></canvas>
+      </div>
+      <div class="mt-3 p-3 rounded bg-light border small" id="rcInsightsBox">
+        Loading academic strengths and focus areas...
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <div>
+          <h6 class="fw-bold mb-0"><i class="bi bi-sliders me-2 text-info"></i>Target Grade &amp; Rank Simulator</h6>
+          <div class="small text-muted">Adjust expected exam or lab marks to preview updated score, SGPA, and class rank.</div>
+        </div>
+        <select id="simSubjectSelect" class="form-select form-select-sm font-monospace" style="max-width: 190px;">
+          <option value="DS">CS201 - Data Structures</option>
+          <option value="COA">CS202 - COA</option>
+          <option value="DM">CS203 - Discrete Math</option>
+        </select>
+      </div>
+
+      <div class="row g-3 mt-1">
+        <div class="col-sm-6">
+          <label class="form-label small fw-bold d-flex justify-content-between">
+            <span>Mid-Sem (MSE / 30)</span>
+            <span class="font-monospace text-info" id="simMseVal">0</span>
+          </label>
+          <input type="range" class="form-range" id="simMse" min="0" max="30" step="0.5" value="25">
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label small fw-bold d-flex justify-content-between">
+            <span>End-Sem (ESE / 50)</span>
+            <span class="font-monospace text-info" id="simEseVal">0</span>
+          </label>
+          <input type="range" class="form-range" id="simEse" min="0" max="50" step="0.5" value="40">
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label small fw-bold d-flex justify-content-between">
+            <span>Lab Practical (LAB / 20)</span>
+            <span class="font-monospace text-info" id="simLabVal">0</span>
+          </label>
+          <input type="range" class="form-range" id="simLab" min="0" max="20" step="0.5" value="16">
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label small fw-bold d-flex justify-content-between">
+            <span>Course Project (PROJ / 20)</span>
+            <span class="font-monospace text-info" id="simProjVal">0</span>
+          </label>
+          <input type="range" class="form-range" id="simProj" min="0" max="20" step="0.5" value="16">
+        </div>
+      </div>
+
+      <!-- Projected Outcome Banner -->
+      <div class="row g-3 mt-3 pt-3 border-top">
+        <div class="col-4">
+          <div class="p-3 rounded bg-light border text-center">
+            <div class="metric-caption">PROJECTED SCORE</div>
+            <div class="h4 fw-bold mb-0 text-info" id="simProjScore">–</div>
+            <div class="small font-monospace text-muted" id="simScoreDelta">–</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="p-3 rounded bg-light border text-center">
+            <div class="metric-caption">PROJECTED SGPA</div>
+            <div class="h4 fw-bold mb-0" id="simProjSgpa">–</div>
+            <div class="small font-monospace text-muted">Out of 10.0</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="p-3 rounded bg-light border text-center">
+            <div class="metric-caption">PROJECTED RANK</div>
+            <div class="h4 fw-bold mb-0" id="simProjRank">–</div>
+            <div class="small font-monospace" id="simRankDelta">–</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+        <button class="btn btn-outline-light btn-sm" id="simResetBtn">
+          <i class="bi bi-arrow-counterclockwise me-1"></i> Reset to Actual Marks
+        </button>
+        <div class="small text-muted">Peers in similar score bracket: <span id="rcNearbyPeers">–</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let activeReport = null;
+let rcChart = null;
+let allStudentsCache = [];
+
+async function loadDatalist() {
+  try {
+    const res = await apiFetch('/api/students/list');
+    if (res.status === 'success') {
+      allStudentsCache = res.data;
+      const dl = document.getElementById('studentDatalist');
+      dl.innerHTML = allStudentsCache.map(s =>
+        `<option value="${s.prn}">${s.name} (Roll ${s.roll_no}, Div ${s.division})</option>`
+      ).join('');
+    }
+  } catch (e) { console.error(e); }
+}
+
+async function loadStudentReport(params = {}) {
+  const qs = new URLSearchParams(params).toString();
+  const res = await apiFetch(`/api/analytics/student-report${qs ? '?' + qs : ''}`);
+  if (res.status !== 'success') return;
+
+  activeReport = res;
+  const st = res.student;
+
+  document.getElementById('rcAvatar').textContent = st.name.charAt(0);
+  document.getElementById('rcName').textContent = st.name;
+  document.getElementById('rcBadge').textContent = st.badge;
+  document.getElementById('rcIdentityMeta').textContent = `PRN: ${st.prn} • Roll: ${st.roll_no} • Div ${st.division} (${st.batch}) • ${st.email}`;
+  document.getElementById('rcAttendance').textContent = `${st.attendance}%`;
+
+  document.getElementById('rcOverallScore').textContent = `${st.overall_score}%`;
+  document.getElementById('rcOverallSgpa').textContent = `${st.overall_sgpa}`;
+  document.getElementById('rcOverallRank').textContent = `#${st.overall_rank} / ${st.total_students}`;
+  document.getElementById('rcPercentile').textContent = `${st.overall_percentile}%`;
+
+  // Render 3 Course Cards
+  document.getElementById('rcSubjectsRow').innerHTML = res.subjects.map(sub => {
+    const diff = (sub.composite_score - sub.class_avg.composite_score).toFixed(1);
+    const diffLabel = diff >= 0 ? `+${diff}% vs avg` : `${diff}% vs avg`;
+    const diffClass = diff >= 0 ? 'text-success' : 'text-danger';
+    return `
+      <div class="col-md-4">
+        <div class="game-card h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <div class="metric-caption">${sub.code}</div>
+              <h6 class="fw-bold mb-0">${sub.name}</h6>
+            </div>
+            <span class="badge bg-info bg-opacity-10 text-info font-monospace">Rank #${sub.rank}</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-baseline my-3 pb-2 border-bottom">
+            <div>
+              <div class="metric-number-sm">${sub.composite_score}<span class="metric-unit">%</span></div>
+              <div class="small font-monospace ${diffClass}">${diffLabel}</div>
+            </div>
+            <span class="score-pill-neutral">SGPA ${sub.sgpa}</span>
+          </div>
+          <div class="row g-2 small font-monospace text-center">
+            <div class="col-3"><div class="text-muted">MSE</div><strong>${sub.mse}/30</strong></div>
+            <div class="col-3"><div class="text-muted">ESE</div><strong>${sub.ese}/50</strong></div>
+            <div class="col-3"><div class="text-muted">LAB</div><strong>${sub.lab}/20</strong></div>
+            <div class="col-3"><div class="text-muted">PROJ</div><strong>${sub.proj}/20</strong></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Insights
+  const ins = res.insights;
+  document.getElementById('rcInsightsBox').innerHTML = `
+    <div><strong>Strongest Course:</strong> ${ins.strongest_course} (${ins.strongest_score}%)</div>
+    <div class="mt-1"><strong>Focus Course:</strong> ${ins.weakest_course} (${ins.weakest_score}%)</div>
+  `;
+
+  // Nearby Peers clickable links
+  const peersHtml = (res.nearby_peers || []).map(p =>
+    `<a href="/student-profile?prn=${p.prn}" class="badge bg-secondary bg-opacity-10 text-secondary text-decoration-none me-1">${p.name} (${p.composite_score}%)</a>`
+  ).join('');
+  document.getElementById('rcNearbyPeers').innerHTML = peersHtml || 'None in ±6% bracket';
+
+  // Chart.js Comparison
+  const ctx = document.getElementById('rcCompareChart');
+  if (rcChart) rcChart.destroy();
+  rcChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: res.subjects.map(s => s.code),
+      datasets: [
+        {
+          label: st.name.split(' ')[0],
+          data: res.subjects.map(s => s.composite_score),
+          backgroundColor: '#0d9488',
+          borderRadius: 6
+        },
+        {
+          label: 'Class Average',
+          data: res.subjects.map(s => s.class_avg.composite_score),
+          backgroundColor: '#cbd5e1',
+          borderRadius: 6
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, max: 100, grid: { color: 'rgba(15, 23, 42, 0.06)' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  syncSimulatorFromActiveSubject();
+}
+
+function syncSimulatorFromActiveSubject() {
+  if (!activeReport) return;
+  const code = document.getElementById('simSubjectSelect').value;
+  const sub = activeReport.subjects.find(s => s.code === code) || activeReport.subjects[0];
+  document.getElementById('simMse').value = sub.mse;
+  document.getElementById('simEse').value = sub.ese;
+  document.getElementById('simLab').value = sub.lab;
+  document.getElementById('simProj').value = sub.proj;
+  runSimulation();
+}
+
+async function runSimulation() {
+  if (!activeReport) return;
+  const mse = document.getElementById('simMse').value;
+  const ese = document.getElementById('simEse').value;
+  const lab = document.getElementById('simLab').value;
+  const proj = document.getElementById('simProj').value;
+
+  document.getElementById('simMseVal').textContent = mse;
+  document.getElementById('simEseVal').textContent = ese;
+  document.getElementById('simLabVal').textContent = lab;
+  document.getElementById('simProjVal').textContent = proj;
+
+  const subject = document.getElementById('simSubjectSelect').value;
+  const res = await apiFetch('/api/analytics/what-if', {
+    method: 'POST',
+    body: JSON.stringify({ prn: activeReport.student.prn, subject, mse, ese, lab, proj })
+  });
+  if (res.status !== 'success') return;
+
+  document.getElementById('simProjScore').textContent = `${res.projected.score}%`;
+  document.getElementById('simProjSgpa').textContent = `${res.projected.sgpa}`;
+  document.getElementById('simProjRank').textContent = `#${res.projected.rank}`;
+
+  const sd = res.score_delta;
+  document.getElementById('simScoreDelta').textContent = sd === 0 ? 'Unchanged' : (sd > 0 ? `+${sd}% vs current` : `${sd}% vs current`);
+
+  const rd = res.rank_delta;
+  const rEl = document.getElementById('simRankDelta');
+  if (rd > 0) {
+    rEl.className = 'small font-monospace text-success fw-bold';
+    rEl.textContent = `↑ Up ${rd} rank(s)`;
+  } else if (rd < 0) {
+    rEl.className = 'small font-monospace text-danger fw-bold';
+    rEl.textContent = `↓ Down ${Math.abs(rd)} rank(s)`;
+  } else {
+    rEl.className = 'small font-monospace text-muted';
+    rEl.textContent = 'Same rank';
+  }
+}
+
+document.getElementById('studentLookupBtn').addEventListener('click', () => {
+  const q = document.getElementById('studentLookupInput').value.trim();
+  if (q) loadStudentReport({ q });
+});
+
+document.getElementById('studentLookupInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const q = e.target.value.trim();
+    if (q) loadStudentReport({ q });
+  }
+});
+
+document.getElementById('simSubjectSelect').addEventListener('change', syncSimulatorFromActiveSubject);
+document.getElementById('simResetBtn').addEventListener('click', syncSimulatorFromActiveSubject);
+
+['simMse', 'simEse', 'simLab', 'simProj'].forEach(id => {
+  document.getElementById(id).addEventListener('input', runSimulation);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadDatalist();
+  const urlParams = new URLSearchParams(window.location.search);
+  const prn = urlParams.get('prn');
+  const q = urlParams.get('q');
+  if (prn) loadStudentReport({ prn });
+  else if (q) loadStudentReport({ q });
+  else loadStudentReport();
+});
+</script>
+{% endblock %}

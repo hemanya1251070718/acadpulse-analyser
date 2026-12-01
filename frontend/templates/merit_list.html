@@ -236,7 +236,7 @@ function renderCardsView(ranked) {
           <div class="d-flex align-items-center gap-2">
             <div class="game-avatar">${s.name.charAt(0)}</div>
             <div>
-              <h6 class="fw-bold mb-0">${s.name}</h6>
+              <h6 class="fw-bold mb-0"><a href="/student-profile?prn=${s.prn}" class="text-decoration-none text-dark">${s.name}</a></h6>
               <div class="font-monospace small text-muted">PRN: ${s.prn} &bull; Div ${s.division}</div>
             </div>
           </div>

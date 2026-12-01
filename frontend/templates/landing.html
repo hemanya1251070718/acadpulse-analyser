@@ -32,9 +32,9 @@
         </span>
       </div>
       <div class="lp-topbar-links">
-        <a href="/dsa-workbench">DSA Lab</a>
+        <a href="/student-profile">Report Cards</a>
+        <a href="/remedial-radar">Early Warning</a>
         <a href="/syllabus-coverage">Syllabus Matrix</a>
-        <a href="/cockpit">Unified Cockpit</a>
       </div>
     </div>
   </div>
@@ -56,7 +56,8 @@
           <li><a href="/students">Students</a></li>
           <li><a href="/assessments">Assessments</a></li>
           <li><a href="/merit-list">Merit List</a></li>
-          <li><a href="/dsa-workbench">DSA Lab</a></li>
+          <li><a href="/student-profile">Report Card</a></li>
+          <li><a href="/remedial-radar">Early Warning</a></li>
           <li><a href="/curriculum-graph">Graph</a></li>
           <li><a href="/syllabus-coverage">Syllabus</a></li>
         </ul>
@@ -96,7 +97,8 @@
         <li><a href="/students">Students Registry <i class="bi bi-arrow-up-right"></i></a></li>
         <li><a href="/assessments">Assessments Matrix <i class="bi bi-arrow-up-right"></i></a></li>
         <li><a href="/merit-list">Dynamic Merit List <i class="bi bi-arrow-up-right"></i></a></li>
-        <li><a href="/dsa-workbench">DSA Lab Workbench <i class="bi bi-arrow-up-right"></i></a></li>
+        <li><a href="/student-profile">Report Card &amp; Simulator <i class="bi bi-arrow-up-right"></i></a></li>
+        <li><a href="/remedial-radar">Early Warning Radar <i class="bi bi-arrow-up-right"></i></a></li>
         <li><a href="/curriculum-graph">Curriculum Graph <i class="bi bi-arrow-up-right"></i></a></li>
         <li><a href="/syllabus-coverage">Syllabus Coverage <i class="bi bi-arrow-up-right"></i></a></li>
       </ul>
@@ -190,31 +192,31 @@
 
         <div class="lp-modules-grid">
           <article class="lp-module-card lp-reveal">
-            <div class="lp-module-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></div>
-            <h3>Student Registry</h3>
-            <p>Search and filter all 75 students by PRN, Roll Number, Division, or Batch with instant hash-table lookups.</p>
-            <a href="/students" class="lp-module-link">Open Registry <i class="bi bi-arrow-right"></i></a>
+            <div class="lp-module-icon"><i class="bi bi-person-vcard-fill" aria-hidden="true"></i></div>
+            <h3>Report Card &amp; Simulator</h3>
+            <p>View any student's full 3-course performance vs class average and simulate target SGPA scores.</p>
+            <a href="/student-profile" class="lp-module-link">Open Report Card <i class="bi bi-arrow-right"></i></a>
           </article>
 
           <article class="lp-module-card lp-reveal">
-            <div class="lp-module-icon"><i class="bi bi-pencil-square" aria-hidden="true"></i></div>
-            <h3>Gradebook Matrix</h3>
-            <p>Inspect and update MSE, ESE, Lab, and Project marks across DS, COA, and Discrete Mathematics.</p>
-            <a href="/assessments" class="lp-module-link">Open Assessments <i class="bi bi-arrow-right"></i></a>
+            <div class="lp-module-icon"><i class="bi bi-shield-exclamation" aria-hidden="true"></i></div>
+            <h3>Early Warning Radar</h3>
+            <p>Detect low-attendance or slipping students early, compute ESE recovery targets, and match peer mentors.</p>
+            <a href="/remedial-radar" class="lp-module-link">Open Warning Radar <i class="bi bi-arrow-right"></i></a>
           </article>
 
           <article class="lp-module-card lp-reveal">
             <div class="lp-module-icon"><i class="bi bi-trophy-fill" aria-hidden="true"></i></div>
             <h3>Dynamic Merit List</h3>
-            <p>Apply custom infix weightage formulas and compare Heapsort, Mergesort, and Quicksort ranking runs.</p>
+            <p>Evaluate custom grading weightages and generate instant rank lists and SGPAs across all 75 students.</p>
             <a href="/merit-list" class="lp-module-link">Generate Rankings <i class="bi bi-arrow-right"></i></a>
           </article>
 
           <article class="lp-module-card lp-reveal">
-            <div class="lp-module-icon"><i class="bi bi-cpu-fill" aria-hidden="true"></i></div>
-            <h3>DSA Lab Workbench</h3>
-            <p>Experiment live with Sparse Matrices, Collision Strategies, Shunting-Yard stacks, and Priority Heaps.</p>
-            <a href="/dsa-workbench" class="lp-module-link">Open Workbench <i class="bi bi-arrow-right"></i></a>
+            <div class="lp-module-icon"><i class="bi bi-pencil-square" aria-hidden="true"></i></div>
+            <h3>Gradebook Matrix</h3>
+            <p>Record and update continuous MSE, ESE, Lab, and Project marks across DS, COA, and Discrete Math.</p>
+            <a href="/assessments" class="lp-module-link">Open Assessments <i class="bi bi-arrow-right"></i></a>
           </article>
         </div>
       </div>
@@ -251,20 +253,20 @@
         <div class="lp-steps-grid">
           <div class="lp-step-card lp-reveal">
             <div class="lp-step-num">01</div>
-            <h3>Ingest &amp; Hash Index</h3>
-            <p>Student PRNs and roll records are indexed using polynomial rolling hashes and prefix trees for instant filtering.</p>
+            <h3>Record Continuous Marks</h3>
+            <p>Faculty update MSE, ESE, Lab, and Project marks across all 75 students and 3 core subjects in one unified gradebook.</p>
           </div>
 
           <div class="lp-step-card lp-reveal">
             <div class="lp-step-num">02</div>
-            <h3>Evaluate Custom Formula</h3>
-            <p>Infix expressions like <code>(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)</code> are compiled via stack-based postfix evaluation.</p>
+            <h3>Apply Custom Grading Rules</h3>
+            <p>Switch between theory-heavy, practical-heavy, or custom weightage formulas to normalize marks and compute 10-point SGPA.</p>
           </div>
 
           <div class="lp-step-card lp-reveal">
             <div class="lp-step-num">03</div>
-            <h3>Rank &amp; Flag At-Risk</h3>
-            <p>Heapsort orders the merit list in O(N log N) time while a Double-Ended Priority Queue surfaces students needing support.</p>
+            <h3>Simulate &amp; Support Early</h3>
+            <p>Explore individual Report Cards with target SGPA simulators and automatically pair at-risk students with peer mentors.</p>
           </div>
         </div>
       </div>
@@ -383,9 +385,10 @@
         </div>
 
         <div>
-          <h4>Algorithms</h4>
+          <h4>Analytics</h4>
           <ul class="lp-footer-links">
-            <li><a href="/dsa-workbench">DSA Lab Workbench</a></li>
+            <li><a href="/student-profile">Report Card &amp; Simulator</a></li>
+            <li><a href="/remedial-radar">Early Warning Radar</a></li>
             <li><a href="/curriculum-graph">Curriculum Graph</a></li>
             <li><a href="/syllabus-coverage">Syllabus Matrix</a></li>
           </ul>

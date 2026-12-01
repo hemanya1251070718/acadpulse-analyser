@@ -15,11 +15,23 @@ endpoints = [
     ("GET", "/students"),
     ("GET", "/assessments"),
     ("GET", "/merit-list"),
+    ("GET", "/student-profile"),
+    ("GET", "/remedial-radar"),
     ("GET", "/dsa-workbench"),
     ("GET", "/curriculum-graph"),
     ("GET", "/syllabus-coverage"),
     ("GET", "/api/dashboard/summary"),
     ("GET", "/api/students/list"),
+    ("GET", "/api/analytics/student-report?prn=1251070718"),
+    ("POST", "/api/analytics/what-if", {
+        "prn": "1251070718",
+        "subject": "DS",
+        "mse": 28,
+        "ese": 46,
+        "lab": 18,
+        "proj": 19
+    }),
+    ("GET", "/api/analytics/remedial-radar?threshold=72&attendance_min=80"),
     ("POST", "/api/ranking/generate", {
         "subject": "DS",
         "formula": "(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)",

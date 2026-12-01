@@ -51,6 +51,14 @@ def assessments_page():
 def merit_list_page():
     return render_template("merit_list.html")
 
+@app.route("/student-profile")
+def student_profile_page():
+    return render_template("student_profile.html")
+
+@app.route("/remedial-radar")
+def remedial_radar_page():
+    return render_template("remedial_radar.html")
+
 @app.route("/dsa-workbench")
 def dsa_workbench_page():
     return render_template("dsa_workbench.html")

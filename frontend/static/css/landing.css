@@ -177,14 +177,14 @@ a {
 .lp-nav-links {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 18px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .lp-nav-links a {
-  font-size: 0.92rem;
+  font-size: 0.89rem;
   font-weight: 600;
   color: var(--lp-ink);
   padding: 8px 2px;

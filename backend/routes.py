@@ -150,6 +150,43 @@ def dsa_josephus():
     res = DSAService.run_josephus(n, k)
     return jsonify(res)
 
+@api.route("/analytics/student-report", methods=["GET"])
+def analytics_student_report():
+    prn = request.args.get("prn")
+    query = request.args.get("q")
+    students = DataManager.get_all()
+    res = DSAService.build_student_report(students, prn=prn, query=query)
+    return jsonify(res)
+
+@api.route("/analytics/what-if", methods=["POST"])
+def analytics_what_if():
+    payload = request.get_json() or {}
+    prn = payload.get("prn", "1251070718")
+    subject = payload.get("subject", "DS")
+    formula = payload.get("formula", "(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)")
+    try:
+        mse = float(payload.get("mse", 25))
+        ese = float(payload.get("ese", 40))
+        lab = float(payload.get("lab", 16))
+        proj = float(payload.get("proj", 16))
+    except (ValueError, TypeError):
+        mse, ese, lab, proj = 25.0, 40.0, 16.0, 16.0
+    students = DataManager.get_all()
+    res = DSAService.simulate_what_if(students, prn=prn, subject=subject, mse=mse, ese=ese, lab=lab, proj=proj, formula=formula)
+    return jsonify(res)
+
+@api.route("/analytics/remedial-radar", methods=["GET"])
+def analytics_remedial_radar():
+    try:
+        threshold = float(request.args.get("threshold", 72))
+        att_min = float(request.args.get("attendance_min", 80))
+    except (ValueError, TypeError):
+        threshold, att_min = 72.0, 80.0
+    division = request.args.get("division", "ALL")
+    students = DataManager.get_all()
+    res = DSAService.build_remedial_radar(students, threshold=threshold, division=division, attendance_min=att_min)
+    return jsonify(res)
+
 @api.route("/health", methods=["GET"])
 def health():
     return jsonify({"status": "healthy", "service": "AcadPulse Student Ranking Analyser", "version": "2.0"})

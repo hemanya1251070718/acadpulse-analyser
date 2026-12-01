@@ -36,14 +36,14 @@
         </span>
       </div>
       <div class="lp-topbar-links">
-        <a href="/dsa-workbench">DSA Lab</a>
+        <a href="/student-profile">Report Cards</a>
+        <a href="/remedial-radar">Early Warning</a>
         <a href="/syllabus-coverage">Syllabus Matrix</a>
-        <a href="/cockpit">Unified Cockpit</a>
       </div>
     </div>
   </div>
 
-  <!-- Main Sticky Light Navbar (All 7 Tabs) -->
+  <!-- Main Sticky Light Navbar (All Tabs) -->
   <header id="lpHeader" class="lp-header">
     <div class="lp-container lp-nav-inner">
       <a href="/" class="lp-brand" aria-label="AcadPulse Home">
@@ -60,7 +60,8 @@
           <li><a href="/students" class="{% if request.path == '/students' %}active{% endif %}">Students</a></li>
           <li><a href="/assessments" class="{% if request.path == '/assessments' %}active{% endif %}">Assessments</a></li>
           <li><a href="/merit-list" class="{% if request.path == '/merit-list' %}active{% endif %}">Merit List</a></li>
-          <li><a href="/dsa-workbench" class="{% if request.path == '/dsa-workbench' %}active{% endif %}">DSA Lab</a></li>
+          <li><a href="/student-profile" class="{% if request.path == '/student-profile' %}active{% endif %}">Report Card</a></li>
+          <li><a href="/remedial-radar" class="{% if request.path == '/remedial-radar' %}active{% endif %}">Early Warning</a></li>
           <li><a href="/curriculum-graph" class="{% if request.path == '/curriculum-graph' %}active{% endif %}">Graph</a></li>
           <li><a href="/syllabus-coverage" class="{% if request.path == '/syllabus-coverage' %}active{% endif %}">Syllabus</a></li>
         </ul>
@@ -98,10 +99,10 @@
         <li><a href="/students">Students Registry <i class="bi bi-arrow-up-right"></i></a></li>
         <li><a href="/assessments">Assessments Matrix <i class="bi bi-arrow-up-right"></i></a></li>
         <li><a href="/merit-list">Dynamic Merit List <i class="bi bi-arrow-up-right"></i></a></li>
-        <li><a href="/dsa-workbench">DSA Lab Workbench <i class="bi bi-arrow-up-right"></i></a></li>
+        <li><a href="/student-profile">Report Card &amp; Simulator <i class="bi bi-arrow-up-right"></i></a></li>
+        <li><a href="/remedial-radar">Early Warning Radar <i class="bi bi-arrow-up-right"></i></a></li>
         <li><a href="/curriculum-graph">Curriculum Graph <i class="bi bi-arrow-up-right"></i></a></li>
         <li><a href="/syllabus-coverage">Syllabus Coverage <i class="bi bi-arrow-up-right"></i></a></li>
-        <li><a href="/cockpit">Unified Cockpit <i class="bi bi-arrow-up-right"></i></a></li>
       </ul>
       <a href="/merit-list" class="lp-btn lp-btn-primary">
         <span>Launch Merit Engine</span>
@@ -153,9 +154,10 @@
         </div>
 
         <div>
-          <h4>Algorithms</h4>
+          <h4>Analytics</h4>
           <ul class="lp-footer-links">
-            <li><a href="/dsa-workbench">DSA Lab Workbench</a></li>
+            <li><a href="/student-profile">Report Card &amp; Simulator</a></li>
+            <li><a href="/remedial-radar">Early Warning Radar</a></li>
             <li><a href="/curriculum-graph">Curriculum Graph</a></li>
             <li><a href="/syllabus-coverage">Syllabus Matrix</a></li>
           </ul>
