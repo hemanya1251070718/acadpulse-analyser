@@ -175,17 +175,17 @@
     <div class="row align-items-center">
       <div class="col-lg-8">
         <div class="d-flex align-items-center mb-2 flex-wrap gap-2">
-          <span class="badge px-3 py-1 font-monospace" style="background: rgba(139, 92, 246, 0.25); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.5); box-shadow: 0 0 16px rgba(139, 92, 246, 0.35);">
+          <span class="badge px-3 py-1 font-monospace" style="background: rgba(13, 148, 136, 0.10); color: #0f766e; border: 1px solid rgba(13, 148, 136, 0.28); box-shadow: 0 0 16px rgba(139, 92, 246, 0.35);">
             <i class="bi bi-radar me-1 text-warning"></i> UNIFIED COCKPIT HUD
           </span>
-          <span class="badge px-2 py-1 font-monospace" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">
+          <span class="badge px-2 py-1 font-monospace" style="background: rgba(13, 148, 136, 0.10); color: #0f766e; border: 1px solid rgba(16, 185, 129, 0.4);">
             <i class="bi bi-shield-check me-1"></i> HIGH-PERFORMANCE ENGINE ONLINE
           </span>
         </div>
         <h2 class="fw-bold mb-1 text-white" style="letter-spacing: -0.02em;">
           Academic Performance &amp; Student Ranking Cockpit
         </h2>
-        <p class="mb-0 small" style="color: #cbd5e1; max-width: 760px;">
+        <p class="mb-0 small" style="color: #475569; max-width: 760px;">
           Scroll down smoothly to inspect telemetry KPIs, merit leaderboards, student directories, assessment gradebooks, interactive algorithms, and curriculum graphs.
         </p>
       </div>
@@ -231,28 +231,28 @@
         <div class="stat-card p-3 glass-hover">
           <div class="stat-label mb-1">Total Enrolled Cadets</div>
           <div class="stat-value" id="statStudents">–</div>
-          <div class="small mt-2" style="color: #94a3b8;"><i class="bi bi-diagram-2 text-info me-1"></i> Dynamic Vector Buffer</div>
+          <div class="small mt-2" style="color: #64748b;"><i class="bi bi-diagram-2 text-info me-1"></i> Dynamic Vector Buffer</div>
         </div>
       </div>
       <div class="col-md-3 reveal-on-scroll delay-2">
         <div class="stat-card border-success p-3 glass-hover">
           <div class="stat-label mb-1">Class Average Power</div>
-          <div class="stat-value" style="color: #34d399;" id="statAvgScore">–</div>
-          <div class="small mt-2" style="color: #94a3b8;"><i class="bi bi-graph-up text-success me-1"></i> Weighted Composite Marks</div>
+          <div class="stat-value" style="color: #0f766e;" id="statAvgScore">–</div>
+          <div class="small mt-2" style="color: #64748b;"><i class="bi bi-graph-up text-success me-1"></i> Weighted Composite Marks</div>
         </div>
       </div>
       <div class="col-md-3 reveal-on-scroll delay-3">
         <div class="stat-card border-warning p-3 glass-hover">
           <div class="stat-label mb-1">Attendance Telemetry</div>
           <div class="stat-value" style="color: #fbbf24;" id="statAttendance">–</div>
-          <div class="small mt-2" style="color: #94a3b8;"><i class="bi bi-clock-history text-warning me-1"></i> Session Aggregate Average</div>
+          <div class="small mt-2" style="color: #64748b;"><i class="bi bi-clock-history text-warning me-1"></i> Session Aggregate Average</div>
         </div>
       </div>
       <div class="col-md-3 reveal-on-scroll delay-4">
         <div class="stat-card border-danger p-3 glass-hover">
           <div class="stat-label mb-1">DEPQ At-Risk Interventions</div>
           <div class="stat-value" style="color: #f87171;" id="statAtRisk">–</div>
-          <div class="small mt-2" style="color: #94a3b8;"><i class="bi bi-shield-slash text-danger me-1"></i> O(1) Min-Heap Alert</div>
+          <div class="small mt-2" style="color: #64748b;"><i class="bi bi-shield-slash text-danger me-1"></i> O(1) Min-Heap Alert</div>
         </div>
       </div>
     </div>
@@ -466,7 +466,7 @@
           </select>
         </div>
         <div class="col-md-4">
-          <div class="small p-2 rounded text-muted font-monospace" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+          <div class="small p-2 rounded text-muted font-monospace" style="background: #f8fafc; border: 1px solid #e2e8f0;">
             <i class="bi bi-info-circle-fill text-info me-1"></i>
             Caps: <strong class="text-white">MSE(30)</strong>, <strong class="text-white">ESE(50)</strong>, <strong class="text-white">LAB(20)</strong>, <strong class="text-white">PROJ(20)</strong>
           </div>
@@ -529,7 +529,7 @@
           <p class="small text-muted mb-3">
             3-Tuple representation of student elective matrix. Fast transpose utilizes frequency counts and placement indices.
           </p>
-          <div class="p-2 rounded mb-3 font-monospace small" style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); color: #38bdf8;">
+          <div class="p-2 rounded mb-3 font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #0369a1;">
             Fast Transpose: 5 non-zeros in O(6 + 5) = 11 ops
           </div>
           <a href="/dsa-workbench" class="btn btn-sm btn-outline-primary w-100 font-monospace">
@@ -554,7 +554,7 @@
           <p class="small text-muted mb-3">
             Tortoise &amp; Hare two-pointer technique finds median ranking student in a single pass with zero aux space.
           </p>
-          <div class="p-2 rounded mb-3 font-monospace small" style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); color: #c084fc;">
+          <div class="p-2 rounded mb-3 font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f766e;">
             Hash Map: PRN &rarr; Student in O(1) via Quadratic Probing
           </div>
           <a href="/dsa-workbench" class="btn btn-sm btn-outline-primary w-100 font-monospace">
@@ -579,7 +579,7 @@
           <p class="small text-muted mb-3">
             Custom evaluation formulas parsed via Dijkstra's Shunting-yard into Postfix RPN and evaluated in O(N).
           </p>
-          <div class="p-2 rounded mb-3 font-monospace small" style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); color: #fbbf24;">
+          <div class="p-2 rounded mb-3 font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #fbbf24;">
             Formula: (MSE*0.3) + (ESE*0.5) + (LAB*0.2)
           </div>
           <a href="/merit-list" class="btn btn-sm btn-outline-primary w-100 font-monospace">
@@ -604,7 +604,7 @@
           <p class="small text-muted mb-3">
             Recursive and iterative tree traversals (In-order, Pre-order, Post-order). Fast student lookup indexed by PRN key.
           </p>
-          <div class="p-2 rounded mb-3 font-monospace small" style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); color: #34d399;">
+          <div class="p-2 rounded mb-3 font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f766e;">
             In-order traversal yields monotonic sorted PRN sequence
           </div>
           <a href="/dsa-workbench" class="btn btn-sm btn-outline-primary w-100 font-monospace">
@@ -629,7 +629,7 @@
           <p class="small text-muted mb-3">
             All 4 heaps implemented: Binary Max/Min Heap, Leftist Heap for division merging, Binomial &amp; Fibonacci Heaps.
           </p>
-          <div class="p-2 rounded mb-3 font-monospace small" style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); color: #f472b6;">
+          <div class="p-2 rounded mb-3 font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #f472b6;">
             Leftist Heap melds Div A &amp; Div B rosters in O(log N)
           </div>
           <a href="/dsa-workbench" class="btn btn-sm btn-outline-primary w-100 font-monospace">
@@ -654,7 +654,7 @@
           <p class="small text-muted mb-3">
             Adjacency matrix/list representation of Course Prerequisites. Detects circular locks and computes optimal MST.
           </p>
-          <div class="p-2 rounded mb-3 font-monospace small" style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); color: #38bdf8;">
+          <div class="p-2 rounded mb-3 font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #0369a1;">
             DAG Topological Sort: 6 Semesters verified cycle-free
           </div>
           <a href="/curriculum-graph" class="btn btn-sm btn-outline-primary w-100 font-monospace">
@@ -689,9 +689,9 @@
           <p class="small text-muted mb-3">
             Guarantees core foundational prerequisites are completed before Capstone enrollment. Monitored via 3-color DFS cycle detector.
           </p>
-          <div class="p-3 rounded mb-3" style="background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.08);">
+          <div class="p-3 rounded mb-3" style="background: #f1f5f9; border: 1px solid #e2e8f0;">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 text-center">
-              <div class="p-2 rounded" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); min-width: 90px;">
+              <div class="p-2 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0; min-width: 90px;">
                 <span class="badge bg-secondary mb-1 font-monospace">Sem 1</span>
                 <div class="fw-bold small text-white">FPL (0)</div>
               </div>
@@ -701,18 +701,18 @@
                 <div class="fw-bold small text-info">DS (1)</div>
               </div>
               <i class="bi bi-arrow-right fs-4 text-primary"></i>
-              <div class="p-2 rounded" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); min-width: 90px;">
+              <div class="p-2 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0; min-width: 90px;">
                 <span class="badge bg-secondary mb-1 font-monospace">Sem 4</span>
                 <div class="fw-bold small text-white">DAA (2)</div>
               </div>
               <i class="bi bi-arrow-right fs-4 text-primary"></i>
-              <div class="p-2 rounded" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.5); min-width: 90px;">
+              <div class="p-2 rounded" style="background: rgba(13, 148, 136, 0.10); border: 1px solid rgba(16, 185, 129, 0.5); min-width: 90px;">
                 <span class="badge bg-success mb-1 font-monospace">Sem 6</span>
                 <div class="fw-bold small text-success">CAPSTONE (5)</div>
               </div>
             </div>
           </div>
-          <div class="p-3 rounded font-monospace small" style="background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.3); color: #38bdf8;">
+          <div class="p-3 rounded font-monospace small" style="background: rgba(2, 132, 199, 0.08); border: 1px solid rgba(6, 182, 212, 0.3); color: #0369a1;">
             <i class="bi bi-compass me-1"></i> <strong>Dijkstra's Shortest Remediation Route:</strong>
             <code class="text-white">FPL(0) &rarr; DS(1) &rarr; DBMS(4) &rarr; CAPSTONE(5)</code> &bull; Total Academic Credits Weight: <strong>11 units</strong>.
           </div>
@@ -729,19 +729,19 @@
             Connects student study nodes with minimal coordination overhead.
           </p>
           <div class="d-flex flex-column gap-2 small font-monospace">
-            <div class="p-2 rounded d-flex justify-content-between" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+            <div class="p-2 rounded d-flex justify-content-between" style="background: #f8fafc; border: 1px solid #e2e8f0;">
               <span class="text-white">Aarav (Top 1) &harr; Diya (Top 2)</span>
               <span class="text-info fw-bold">Weight: 2.5</span>
             </div>
-            <div class="p-2 rounded d-flex justify-content-between" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+            <div class="p-2 rounded d-flex justify-content-between" style="background: #f8fafc; border: 1px solid #e2e8f0;">
               <span class="text-white">Diya &harr; Rohan (Top 3)</span>
               <span class="text-info fw-bold">Weight: 3.1</span>
             </div>
-            <div class="p-2 rounded d-flex justify-content-between" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+            <div class="p-2 rounded d-flex justify-content-between" style="background: #f8fafc; border: 1px solid #e2e8f0;">
               <span class="text-white">Rohan &harr; Ananya</span>
               <span class="text-info fw-bold">Weight: 4.0</span>
             </div>
-            <div class="p-2 rounded d-flex justify-content-between" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+            <div class="p-2 rounded d-flex justify-content-between" style="background: #f8fafc; border: 1px solid #e2e8f0;">
               <span class="text-white">Ananya &harr; Kabir</span>
               <span class="text-info fw-bold">Weight: 4.8</span>
             </div>
@@ -859,7 +859,7 @@ function renderToppersCards(toppers) {
             <div class="game-avatar">${s.name.charAt(0)}</div>
             <div>
               <h6 class="fw-bold mb-0 text-white">${s.name}</h6>
-              <div class="font-monospace small" style="color: #94a3b8;">PRN: ${s.prn}</div>
+              <div class="font-monospace small" style="color: #64748b;">PRN: ${s.prn}</div>
             </div>
           </div>
           <span class="badge ${idx === 0 ? 'badge-gold' : (idx === 1 ? 'badge-silver' : 'badge-bronze')} px-2 py-1">
@@ -880,7 +880,7 @@ function renderToppersCards(toppers) {
         </div>
 
         <div class="mb-2">
-          <div class="d-flex justify-content-between small font-monospace mb-1" style="color: #94a3b8;">
+          <div class="d-flex justify-content-between small font-monospace mb-1" style="color: #64748b;">
             <span><i class="bi bi-lightning-charge text-warning me-1"></i>MSE Power</span>
             <span class="text-white">${s.mse} / 30</span>
           </div>
@@ -890,7 +890,7 @@ function renderToppersCards(toppers) {
         </div>
 
         <div class="mb-2">
-          <div class="d-flex justify-content-between small font-monospace mb-1" style="color: #94a3b8;">
+          <div class="d-flex justify-content-between small font-monospace mb-1" style="color: #64748b;">
             <span><i class="bi bi-shield-check text-info me-1"></i>ESE Stamina</span>
             <span class="text-white">${s.ese} / 50</span>
           </div>
@@ -900,7 +900,7 @@ function renderToppersCards(toppers) {
         </div>
 
         <div>
-          <div class="d-flex justify-content-between small font-monospace mb-1" style="color: #94a3b8;">
+          <div class="d-flex justify-content-between small font-monospace mb-1" style="color: #64748b;">
             <span><i class="bi bi-terminal text-success me-1"></i>Continuous Lab Agility</span>
             <span class="text-white">${s.lab} / 20</span>
           </div>
@@ -1045,12 +1045,12 @@ function initCharts(distribution) {
         plugins: { legend: { display: false } },
         scales: {
           y: {
-            grid: { color: 'rgba(255, 255, 255, 0.06)' },
-            ticks: { color: '#94a3b8', stepSize: 1 }
+            grid: { color: 'rgba(15, 23, 42, 0.06)' },
+            ticks: { color: '#64748b', stepSize: 1 }
           },
           x: {
-            grid: { color: 'rgba(255, 255, 255, 0.06)' },
-            ticks: { color: '#cbd5e1' }
+            grid: { color: 'rgba(15, 23, 42, 0.06)' },
+            ticks: { color: '#475569' }
           }
         }
       }
@@ -1077,7 +1077,7 @@ function initCharts(distribution) {
         plugins: {
           legend: {
             position: 'bottom',
-            labels: { color: '#cbd5e1', font: { family: 'Plus Jakarta Sans' } }
+            labels: { color: '#475569', font: { family: 'Plus Jakarta Sans' } }
           }
         }
       }

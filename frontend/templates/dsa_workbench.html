@@ -74,7 +74,7 @@
           <p class="small text-muted mb-3">
             Models the <strong>Student Elective Registration Matrix</strong> (5 Students &times; 6 Electives, 5 non-zero registrations).
           </p>
-          <div class="p-3 rounded mb-3 font-monospace small" style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); color: #cbd5e1;">
+          <div class="p-3 rounded mb-3 font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #475569;">
             <span class="text-primary fw-bold">// 3-Tuple Triplet Representation:</span><br>
             (0, 1, 85.0) | (1, 4, 92.5) | (2, 2, 78.0) | (3, 0, 95.0) | (4, 5, 88.0)
           </div>
@@ -85,7 +85,7 @@
           <div id="sparseResult" class="d-none">
             <div class="row g-2">
               <div class="col-6">
-                <div class="p-3 rounded" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);">
+                <div class="p-3 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0;">
                   <span class="text-muted small d-block font-monospace">Simple Transpose</span>
                   <div class="small text-muted font-monospace">O(Cols &times; Nonzeros)</div>
                   <div class="fs-5 fw-bold text-white mt-1" id="simpleComp">– comparisons</div>
@@ -119,7 +119,7 @@
             <button class="btn btn-outline-primary btn-sm font-monospace" id="traceQuickSortBtn">Run QuickSort Passes</button>
             <button class="btn btn-outline-light btn-sm font-monospace" id="traceMergeSortBtn">Run MergeSort Passes</button>
           </div>
-          <div id="sortingPassesBox" class="p-3 rounded font-monospace small" style="background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); max-height: 200px; overflow-y: auto; color: #a5b4fc;">
+          <div id="sortingPassesBox" class="p-3 rounded font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0; max-height: 200px; overflow-y: auto; color: #a5b4fc;">
             Select a sorting engine above to stream passes.
           </div>
         </div>
@@ -141,14 +141,14 @@
           <p class="small text-muted mb-3">
             Single-pass median student locator and prerequisite circular lock detector.
           </p>
-          <div class="p-3 rounded mb-3 font-monospace small" style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08);">
+          <div class="p-3 rounded mb-3 font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0;">
             <div class="text-white mb-2">Student Merit Chain:</div>
             <div class="text-info">Aarav &rarr; Diya &rarr; Rohan &rarr; Ananya &rarr; Kabir</div>
             <div class="mt-2 text-success fw-bold">
               <i class="bi bi-check-circle me-1"></i> Median Node (Fast/Slow): <strong>Rohan</strong> in O(N/2) hops
             </div>
           </div>
-          <div class="p-3 rounded font-monospace small" style="background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08);">
+          <div class="p-3 rounded font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0;">
             <div class="text-white mb-1">Floyd's Tortoise &amp; Hare Loop Guard:</div>
             <div class="text-muted">Space: <strong>O(1) Auxiliary</strong>. Avoids hash table memory overhead.</div>
             <span class="badge px-3 py-1 mt-2 text-success border border-success bg-success bg-opacity-10">Loop-Free Validated</span>
@@ -209,7 +209,7 @@
             <div class="col-4"><input type="number" id="wLab" class="form-control form-control-sm font-monospace" placeholder="Lab" value="19"></div>
           </div>
           <button class="btn btn-primary btn-sm mb-3 w-100" id="evalFormulaBtn">Evaluate Expression</button>
-          <div id="evalResultBox" class="p-3 rounded font-monospace small d-none" style="background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(139, 92, 246, 0.4);">
+          <div id="evalResultBox" class="p-3 rounded font-monospace small d-none" style="background: #f1f5f9; border: 1px solid rgba(13, 148, 136, 0.28);">
             <div class="text-muted">Postfix Stack: <span id="wPostfix" class="text-info fw-bold"></span></div>
             <div class="mt-1 text-white">Evaluated Result: <strong id="wScore" class="fs-5 text-success"></strong> / 100</div>
           </div>
@@ -226,7 +226,7 @@
             <button class="btn btn-outline-primary btn-sm font-monospace" id="runSchedulerBtn">Run Viva Scheduler</button>
             <button class="btn btn-outline-light btn-sm font-monospace" id="runJosephusBtn">Run Josephus (n=7, k=3)</button>
           </div>
-          <div id="queueSimBox" class="p-3 rounded font-monospace small" style="background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); color: #cbd5e1; min-height: 120px;">
+          <div id="queueSimBox" class="p-3 rounded font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #475569; min-height: 120px;">
             Click a button above to run queue simulations.
           </div>
         </div>
@@ -246,7 +246,7 @@
       <div class="row g-4">
         <div class="col-md-6 border-end border-secondary border-opacity-25">
           <h6 class="fw-bold small text-primary mb-2 font-monospace">Hierarchy Tree Traversals (Recursive vs Iterative)</h6>
-          <div class="p-3 rounded font-monospace small mb-2" style="background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.08); color: #cbd5e1;">
+          <div class="p-3 rounded font-monospace small mb-2" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #475569;">
             <strong class="text-white">Inorder Iterative:</strong> [ Batch_A1, Div_A, Batch_A2, CS_Dept, Div_B ]<br>
             <strong class="text-white">Preorder Recursive:</strong> [ CS_Dept, Div_A, Batch_A1, Batch_A2, Div_B ]<br>
             <strong class="text-white">Level-Order Queue:</strong> [ CS_Dept, Div_A, Div_B, Batch_A1, Batch_A2 ]
@@ -263,7 +263,7 @@
             <input type="number" step="0.1" id="bstMax" class="form-control font-monospace" value="9.5">
             <button class="btn btn-primary" id="bstRangeBtn">Execute</button>
           </div>
-          <div id="bstResultBox" class="p-3 rounded font-monospace small" style="background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.08); color: #38bdf8; max-height: 140px; overflow-y: auto;">
+          <div id="bstResultBox" class="p-3 rounded font-monospace small" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #0369a1; max-height: 140px; overflow-y: auto;">
             Click 'Execute' to search BST.
           </div>
         </div>
@@ -282,7 +282,7 @@
             <h6 class="fw-bold mb-0 text-white"><i class="bi bi-pyramid me-2 text-warning"></i>Binary Max/Min Heap &amp; Heapsort</h6>
             <span class="complexity-tag">Unit 5</span>
           </div>
-          <div class="p-3 rounded font-monospace small mb-3" style="background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.08); color: #cbd5e1;">
+          <div class="p-3 rounded font-monospace small mb-3" style="background: #f1f5f9; border: 1px solid #e2e8f0; color: #475569;">
             Raw Cadet Batch: [ 40, 10, 30, 50, 20 ]<br>
             Heapify Operation: O(N) In-Place<br>
             <span class="text-success fw-bold">Heapsort Result: [ 10, 20, 30, 40, 50 ]</span>
@@ -329,7 +329,7 @@
         <i class="bi bi-play-circle me-1"></i> Run Graph Traversals, Cycle Detect &amp; Dijkstra
       </button>
 
-      <div id="graphResultBox" class="p-3 rounded font-monospace small d-none" style="background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(139, 92, 246, 0.4); color: #cbd5e1;">
+      <div id="graphResultBox" class="p-3 rounded font-monospace small d-none" style="background: #f1f5f9; border: 1px solid rgba(13, 148, 136, 0.28); color: #475569;">
         <div><strong>Circular Prerequisite Lock:</strong> <span id="gCycle" class="badge bg-success">NO (Valid Curriculum)</span></div>
         <div class="mt-2"><strong>Breadth-First Search (BFS):</strong> <span id="gBfs" class="text-info"></span></div>
         <div class="mt-1"><strong>Depth-First Search (DFS):</strong> <span id="gDfs" class="text-info"></span></div>

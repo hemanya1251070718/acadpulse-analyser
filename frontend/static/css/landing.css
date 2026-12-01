@@ -177,18 +177,19 @@ a {
 .lp-nav-links {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 22px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
 .lp-nav-links a {
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
   color: var(--lp-ink);
   padding: 8px 2px;
   position: relative;
+  white-space: nowrap;
   transition: color 0.2s ease;
 }
 
@@ -203,11 +204,13 @@ a {
   transition: width 0.25s ease;
 }
 
-.lp-nav-links a:hover {
+.lp-nav-links a:hover,
+.lp-nav-links a.active {
   color: var(--lp-teal);
 }
 
-.lp-nav-links a:hover::after {
+.lp-nav-links a:hover::after,
+.lp-nav-links a.active::after {
   width: 100%;
 }
 
