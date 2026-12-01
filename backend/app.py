@@ -32,6 +32,10 @@ except ImportError:
 app.register_blueprint(api, url_prefix="/api")
 
 @app.route("/")
+def landing():
+    return render_template("landing.html")
+
+@app.route("/cockpit")
 def dashboard():
     return render_template("dashboard.html")
 
