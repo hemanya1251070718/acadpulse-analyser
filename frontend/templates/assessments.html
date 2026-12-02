@@ -242,6 +242,9 @@ document.getElementById('resetEditsBtn').addEventListener('click', () => {
 document.getElementById('courseSelect').addEventListener('change', renderMarksTable);
 document.getElementById('divSelect').addEventListener('change', renderMarksTable);
 
-document.addEventListener('DOMContentLoaded', loadMarks);
+document.addEventListener('DOMContentLoaded', async () => {
+  await syncDivisionSelects([{ id: 'divSelect', includeAll: true }]);
+  loadMarks();
+});
 </script>
 {% endblock %}

@@ -20,15 +20,16 @@ const AcadPulseStore = {
   _read() {
     try {
       const raw = localStorage.getItem(this.KEY);
-      if (!raw) return { updated: {}, added: {}, deleted: [] };
+      if (!raw) return { updated: {}, added: {}, deleted: [], divisions: [] };
       const parsed = JSON.parse(raw);
       return {
         updated: parsed.updated || {},
         added: parsed.added || {},
-        deleted: Array.isArray(parsed.deleted) ? parsed.deleted : []
+        deleted: Array.isArray(parsed.deleted) ? parsed.deleted : [],
+        divisions: Array.isArray(parsed.divisions) ? parsed.divisions : []
       };
     } catch {
-      return { updated: {}, added: {}, deleted: [] };
+      return { updated: {}, added: {}, deleted: [], divisions: [] };
     }
   },
   _write(patch) {
@@ -93,18 +94,54 @@ const AcadPulseStore = {
     if (!patch.deleted.includes(key)) patch.deleted.push(key);
     this._write(patch);
   },
+  recordDivision(divName) {
+    const clean = String(divName || '').trim().toUpperCase();
+    if (!clean) return;
+    const patch = this._read();
+    if (!patch.divisions.includes(clean)) {
+      patch.divisions.push(clean);
+      this._write(patch);
+    }
+  },
   clearAll() {
     try { localStorage.removeItem(this.KEY); } catch {}
   },
   hasEdits() {
     const p = this._read();
-    return Object.keys(p.updated).length > 0 || Object.keys(p.added).length > 0 || p.deleted.length > 0;
+    return Object.keys(p.updated).length > 0 || Object.keys(p.added).length > 0 || p.deleted.length > 0 || p.divisions.length > 0;
   },
   getHeader() {
     if (!this.hasEdits()) return null;
     return JSON.stringify(this._read());
   }
 };
+
+async function syncDivisionSelects(selectConfigs) {
+  try {
+    const res = await apiFetch('/api/divisions/list');
+    if (res.status !== 'success') return ['A', 'B'];
+    const divs = res.data || ['A', 'B'];
+    for (const cfg of selectConfigs || []) {
+      const el = document.getElementById(cfg.id);
+      if (!el) continue;
+      const prev = el.value;
+      const opts = [];
+      if (cfg.includeAll) {
+        opts.push(`<option value="ALL">All Divisions (${divs.join(', ')})</option>`);
+      }
+      for (const d of divs) {
+        opts.push(`<option value="${d}">Division ${d}</option>`);
+      }
+      el.innerHTML = opts.join('');
+      if (prev && (prev === 'ALL' || divs.includes(prev))) {
+        el.value = prev;
+      }
+    }
+    return divs;
+  } catch (e) {
+    return ['A', 'B'];
+  }
+}
 
 async function apiFetch(url, options = {}) {
   try {

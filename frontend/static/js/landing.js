@@ -119,7 +119,7 @@ async function hydrateLiveCohortData() {
           const rankNum = idx + 1;
           const initial = (s.name || 'S').charAt(0).toUpperCase();
           return `
-            <article class="lp-topper-card">
+            <a href="/student-profile?prn=${encodeURIComponent(s.prn)}" class="lp-topper-card text-decoration-none d-block" style="cursor:pointer;">
               <div class="lp-topper-card-head">
                 <span class="lp-rank-badge ${rankNum === 1 ? 'is-first' : ''}">RANK #${rankNum}</span>
                 <span class="lp-student-prn">Div ${s.division || 'A'}</span>
@@ -133,12 +133,12 @@ async function hydrateLiveCohortData() {
               </div>
               <div class="lp-score-row">
                 <div>
-                  <div class="lp-metric-label">Composite Score</div>
+                  <div class="lp-metric-label">All-3-Subject Avg</div>
                   <div class="lp-score-big">${s.composite_score}%</div>
                 </div>
                 <span class="lp-sgpa-tag">SGPA ${s.sgpa}</span>
               </div>
-            </article>
+            </a>
           `;
         })
         .join('');

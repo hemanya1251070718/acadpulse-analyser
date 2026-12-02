@@ -355,7 +355,7 @@ class DSAService:
     # Unit 3: DEPQ (Double-Ended Priority Queue / Min-Max Heap)
     # ------------------------------------------------------------------
     @classmethod
-    def get_top_and_at_risk(cls, students, subject="DS", k=3):
+    def get_top_and_at_risk(cls, students, subject="ALL", k=3):
         ranked, _ = cls.rank_students(students, subject=subject)
         toppers = ranked[:k]
         at_risk = sorted(ranked, key=lambda x: x["composite_score"])[:k]
@@ -724,8 +724,26 @@ class DSAService:
 
     # ------------------------------------------------------------------
     # Feature Tab B: Early Warning & Remedial Intervention Radar
-    # (Powered silently by DEPQ Min-Max Priority Heap, BST Thresholds, 2D Course Matrix, Mentor Pairing)
+    # (3 Faculty Teachers per Subject, each mentoring 3 students)
     # ------------------------------------------------------------------
+    FACULTY_MENTORS = {
+        "DS": [
+            {"id": "FAC-DS-1", "name": "Prof. Ananya Deshmukh", "role": "DS Lead Faculty"},
+            {"id": "FAC-DS-2", "name": "Prof. Rajesh Kulkarni", "role": "DS Lab Coordinator"},
+            {"id": "FAC-DS-3", "name": "Prof. Sneha Joshi", "role": "DS Tutorial Mentor"},
+        ],
+        "COA": [
+            {"id": "FAC-COA-1", "name": "Prof. Vikramaditya Patil", "role": "COA Lead Faculty"},
+            {"id": "FAC-COA-2", "name": "Prof. Meera Nair", "role": "COA Systems Mentor"},
+            {"id": "FAC-COA-3", "name": "Prof. Rohan Gokhale", "role": "COA Lab Coordinator"},
+        ],
+        "DM": [
+            {"id": "FAC-DM-1", "name": "Prof. Siddharth Verma", "role": "DM Lead Faculty"},
+            {"id": "FAC-DM-2", "name": "Prof. Kavita Rao", "role": "DM Logic Mentor"},
+            {"id": "FAC-DM-3", "name": "Prof. Prasad Kale", "role": "DM Graph Theory Mentor"},
+        ],
+    }
+
     @classmethod
     def build_remedial_radar(cls, students, threshold=72.0, division="ALL", attendance_min=80.0):
         all_ds, _ = cls.rank_students(students, subject="DS")
@@ -737,12 +755,10 @@ class DSAService:
         coa_map = {r["prn"]: r for r in all_coa}
         dm_map = {r["prn"]: r for r in all_dm}
 
-        # Top mentors from Max end of DEPQ
-        mentors_pool = [r for r in all_overall if r["composite_score"] >= 88.0]
-
         flagged = []
         course_risk_counts = {"DS": 0, "COA": 0, "DM": 0}
         low_att_count = 0
+        subject_rr = {"DS": 0, "COA": 0, "DM": 0}
 
         for item in all_overall:
             if division != "ALL" and item["division"] != division:
@@ -768,7 +784,6 @@ class DSAService:
                 reasons.append("Low Attendance")
 
             if reasons:
-                # Identify weakest subject and weakest assessment component
                 sub_pairs = [("DS", ds_sc, ds_map[prn]), ("COA", coa_sc, coa_map[prn]), ("DM", dm_sc, dm_map[prn])]
                 weak_code, weak_score, weak_rec = min(sub_pairs, key=lambda x: x[1])
 
@@ -779,14 +794,13 @@ class DSAService:
                 }
                 weak_comp = min(comp_pcts, key=comp_pcts.get)
 
-                # Calculate ESE marks needed (out of 50) in weakest subject to reach 75% overall in that subject
-                # Target: (MSE% * 0.3) + (ESE_target% * 0.5) + (LAB% * 0.2) >= 75
                 needed_ese_pct = max(0.0, (75.0 - comp_pcts["MSE"] * 0.3 - comp_pcts["LAB"] * 0.2) / 0.5)
                 needed_ese_marks = round(min(50.0, (needed_ese_pct / 100.0) * 50.0), 1)
 
-                # Match a peer mentor (prefer same division, close high performer)
-                same_div_mentors = [m for m in mentors_pool if m["division"] == item["division"] and m["prn"] != prn]
-                mentor_pick = (same_div_mentors or mentors_pool)[len(flagged) % max(1, len(same_div_mentors or mentors_pool))]
+                # Assign one of the 3 faculty teachers for the student's weakest subject
+                teachers = cls.FACULTY_MENTORS[weak_code]
+                teacher_pick = teachers[subject_rr[weak_code] % 3]
+                subject_rr[weak_code] += 1
 
                 urgency_score = round((max(0, threshold - item["composite_score"]) * 1.5) + max(0, attendance_min - att), 1)
                 priority = "Critical" if (item["composite_score"] < 55 or att < 75) else "Moderate"
@@ -811,18 +825,51 @@ class DSAService:
                     "reasons": reasons,
                     "priority": priority,
                     "urgency": urgency_score,
-                    "recommended_mentor": {
-                        "name": mentor_pick["name"],
-                        "prn": mentor_pick["prn"],
-                        "score": mentor_pick["composite_score"],
-                        "division": mentor_pick["division"],
+                    "assigned_teacher": {
+                        "id": teacher_pick["id"],
+                        "name": teacher_pick["name"],
+                        "role": teacher_pick["role"],
+                        "subject": weak_code,
                     },
                 })
 
-        # Order by Min-Max Priority urgency descending
         flagged.sort(key=lambda x: (-x["urgency"], x["overall_score"]))
 
-        total_scoped = sum(1 for s in students if division == "ALL" or s.get("division") == division)
+        # Build 3 Faculty Pods per Subject, each assigned 3 lowest-scoring students in that subject
+        faculty_pods = {}
+        scoped_students = [r for r in all_overall if division == "ALL" or r["division"] == division]
+        sub_maps = {"DS": ds_map, "COA": coa_map, "DM": dm_map}
+        for code in ("DS", "COA", "DM"):
+            smap = sub_maps[code]
+            sorted_for_sub = sorted(
+                scoped_students,
+                key=lambda r: (smap[r["prn"]]["composite_score"], r["attendance"]),
+            )
+            # Pick top 9 priority students in this subject so each of the 3 teachers has 3 mentees
+            top9 = sorted_for_sub[:9]
+            teachers_list = []
+            for t_idx, t_info in enumerate(cls.FACULTY_MENTORS[code]):
+                mentees = []
+                for m_idx in range(t_idx, len(top9), 3):
+                    if len(mentees) < 3:
+                        st = top9[m_idx]
+                        mentees.append({
+                            "prn": st["prn"],
+                            "name": st["name"],
+                            "division": st["division"],
+                            "subject_score": smap[st["prn"]]["composite_score"],
+                            "overall_score": st["composite_score"],
+                            "attendance": st["attendance"],
+                        })
+                teachers_list.append({
+                    "id": t_info["id"],
+                    "name": t_info["name"],
+                    "role": t_info["role"],
+                    "mentees": mentees,
+                })
+            faculty_pods[code] = teachers_list
+
+        total_scoped = len(scoped_students)
         healthy_pct = round(((total_scoped - len(flagged)) / total_scoped) * 100, 1) if total_scoped else 100.0
 
         return {
@@ -835,5 +882,6 @@ class DSAService:
                 "healthy_pct": healthy_pct,
                 "course_risks": course_risk_counts,
             },
+            "faculty_pods": faculty_pods,
             "flagged_students": flagged,
         }

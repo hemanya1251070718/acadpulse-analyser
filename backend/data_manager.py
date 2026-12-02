@@ -102,6 +102,32 @@ class DataManager:
         return students
 
     @classmethod
+    def get_divisions(cls):
+        base_divs = ["A", "B"]
+        students = cls.get_all()
+        seen = set(base_divs)
+        ordered = list(base_divs)
+        for s in students:
+            d = str(s.get("division", "")).strip().upper()
+            if d and d not in seen:
+                seen.add(d)
+                ordered.append(d)
+        try:
+            from flask import has_request_context, request
+            if has_request_context():
+                raw_patch = request.headers.get("X-AcadPulse-Patch")
+                if raw_patch:
+                    patch = json.loads(raw_patch)
+                    for d in patch.get("divisions", []):
+                        d_clean = str(d).strip().upper()
+                        if d_clean and d_clean not in seen:
+                            seen.add(d_clean)
+                            ordered.append(d_clean)
+        except Exception:
+            pass
+        return ordered
+
+    @classmethod
     def get_all(cls):
         students = cls._load()
         return cls._apply_request_patch(students)

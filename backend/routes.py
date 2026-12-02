@@ -11,8 +11,8 @@ api = Blueprint("api", __name__)
 @api.route("/dashboard/summary", methods=["GET"])
 def dashboard_summary():
     students = DataManager.get_all()
-    ranked, algo_meta = DSAService.rank_students(students)
-    top_at_risk = DSAService.get_top_and_at_risk(students)
+    ranked, algo_meta = DSAService.rank_students(students, subject="ALL")
+    top_at_risk = DSAService.get_top_and_at_risk(students, subject="ALL")
 
     avg_score = round(sum(s["composite_score"] for s in ranked) / len(ranked), 2) if ranked else 0
     avg_attendance = round(sum(s.get("attendance", 0) for s in students) / len(students), 2) if students else 0
@@ -193,6 +193,19 @@ def analytics_remedial_radar():
     students = DataManager.get_all()
     res = DSAService.build_remedial_radar(students, threshold=threshold, division=division, attendance_min=att_min)
     return jsonify(res)
+
+@api.route("/divisions/list", methods=["GET"])
+def divisions_list():
+    divs = DataManager.get_divisions()
+    return jsonify({"status": "success", "data": divs})
+
+@api.route("/divisions/add", methods=["POST"])
+def division_add():
+    payload = request.get_json() or {}
+    div_name = str(payload.get("division", "")).strip().upper()
+    if not div_name:
+        return jsonify({"status": "error", "message": "Division name is required"})
+    return jsonify({"status": "success", "division": div_name, "message": f"Division {div_name} added"})
 
 @api.route("/health", methods=["GET"])
 def health():
