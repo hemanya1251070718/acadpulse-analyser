@@ -1,23 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Early Warning &amp; Faculty Mentoring | AcadPulse{% endblock %}
+{% block title %}Early Warning &amp; Interventions | AcadPulse{% endblock %}
 
 {% block content %}
-<!-- Page Heading -->
+<!-- Header -->
 <div class="apple-glass-heading glass-hover p-4 mb-4 reveal-on-scroll">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
     <div>
       <div class="d-flex align-items-center gap-2 mb-1">
         <span class="telemetry-badge-sharp">
-          <i class="bi bi-shield-exclamation me-1"></i> EARLY WARNING &amp; FACULTY MENTORING
+          <i class="bi bi-shield-exclamation me-1"></i> CLOSED-LOOP EARLY WARNING
         </span>
-        <span class="small font-monospace text-muted">3 TEACHERS PER SUBJECT &bull; 3 MENTEES PER TEACHER</span>
+        <span class="small font-monospace text-muted">1 DEDICATED MENTOR PER STUDENT &bull; ACTION LOG &amp; RECOVERY TRACKER</span>
       </div>
-      <h2 class="fw-bold mb-1">At-Risk Detection &amp; Faculty Mentor Assignment</h2>
-      <p class="mb-0 small text-muted">Automatically flags students falling behind in any course or attendance, calculates ESE recovery targets, and assigns subject faculty mentors.</p>
+      <h2 class="fw-bold mb-1">At-Risk Detection &amp; Intervention Workflow</h2>
+      <p class="mb-0 small text-muted">Flags low scores and &lt;75% attendance shortages, assigns one faculty mentor per student, dispatches alerts, and tracks before/after recovery.</p>
     </div>
     <div>
       <button class="btn btn-primary btn-sm" id="exportRadarCsvBtn">
-        <i class="bi bi-download me-1"></i> Export Intervention List
+        <i class="bi bi-download me-1"></i> Export Intervention Log
       </button>
     </div>
   </div>
@@ -35,10 +35,10 @@
       </select>
     </div>
     <div class="col-md-4">
-      <label class="form-label small fw-bold text-muted font-monospace mb-1">Minimum Attendance Target</label>
+      <label class="form-label small fw-bold text-muted font-monospace mb-1">Attendance Eligibility Minimum</label>
       <select id="radarAttMin" class="form-select form-select-sm font-monospace">
-        <option value="75">University Minimum (75%)</option>
-        <option value="80" selected>Department Standard (80%)</option>
+        <option value="75" selected>University Rule (75%)</option>
+        <option value="80">Department Standard (80%)</option>
         <option value="85">Honor Standard (85%)</option>
       </select>
     </div>
@@ -61,39 +61,21 @@
   </div>
   <div class="col-6 col-md-3">
     <div class="stat-card border-warning p-3">
-      <div class="stat-label">Students Flagged</div>
+      <div class="stat-label">Active Flagged Cases</div>
       <div class="stat-value" id="radFlaggedCount">–</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
     <div class="stat-card border-danger p-3">
-      <div class="stat-label">Critical Priority</div>
-      <div class="stat-value text-danger" id="radCriticalCount">–</div>
+      <div class="stat-label">Attendance Shortage (&lt;75%)</div>
+      <div class="stat-value text-danger" id="radAttCount">–</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="stat-card p-3">
-      <div class="stat-label">Low Attendance Alerts</div>
-      <div class="stat-value" id="radAttCount">–</div>
+    <div class="stat-card border-success p-3">
+      <div class="stat-label">Recovered After Mentoring</div>
+      <div class="stat-value text-success" id="radRecoveredCount">0</div>
     </div>
-  </div>
-</div>
-
-<!-- Subject Faculty Mentor Pods (3 Teachers per Subject, 3 Students per Teacher) -->
-<div class="card p-4 mb-4">
-  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <div>
-      <h6 class="fw-bold mb-0"><i class="bi bi-person-workspace me-2 text-info"></i>Subject Faculty Mentoring Pods</h6>
-      <div class="small text-muted">3 dedicated faculty mentors per subject — each assigned 3 priority students in that course.</div>
-    </div>
-    <ul class="nav nav-pills gap-2" id="facultyPodTabs" role="tablist">
-      <li class="nav-item"><button class="nav-link active py-1 px-3 small" data-subject="DS" type="button">CS201: DS (3 Teachers)</button></li>
-      <li class="nav-item"><button class="nav-link py-1 px-3 small" data-subject="COA" type="button">CS202: COA (3 Teachers)</button></li>
-      <li class="nav-item"><button class="nav-link py-1 px-3 small" data-subject="DM" type="button">CS203: DM (3 Teachers)</button></li>
-    </ul>
-  </div>
-  <div class="row g-3" id="facultyPodsRow">
-    <div class="col-12 text-muted small">Loading subject faculty pods...</div>
   </div>
 </div>
 
@@ -101,7 +83,7 @@
 <div class="card p-4 mb-4">
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill me-2 text-info"></i>Subject-Wise Risk Distribution</h6>
-    <span class="small text-muted">Students scoring below selected threshold per course</span>
+    <span class="small text-muted">Students below selected score threshold per course</span>
   </div>
   <div class="row g-3" id="courseRiskBars">
     <div class="col-12 text-muted small">Analyzing courses...</div>
@@ -111,20 +93,20 @@
 <!-- Prioritized Action Queue Table -->
 <div class="card p-0 glass-hover">
   <div class="card-header py-3 d-flex justify-content-between align-items-center">
-    <h6 class="fw-bold mb-0"><i class="bi bi-list-check me-2 text-info"></i>Prioritized Student Intervention Queue</h6>
+    <h6 class="fw-bold mb-0"><i class="bi bi-list-check me-2 text-info"></i>Intervention Workflow Queue (1 Mentor per Student)</h6>
     <span class="small font-monospace text-muted" id="radQueueCount">0 cases</span>
   </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0" id="radarTable">
       <thead>
         <tr>
-          <th>Priority</th>
+          <th>Priority &amp; Status</th>
           <th>Student</th>
-          <th>Overall &amp; Attendance</th>
-          <th>Weakest Course</th>
-          <th>ESE Recovery Target</th>
-          <th>Assigned Faculty Mentor</th>
-          <th class="text-end">Action</th>
+          <th>Score &amp; Attendance</th>
+          <th>Weakest Course / ESE Target</th>
+          <th>Assigned Mentor</th>
+          <th>Before &rarr; After</th>
+          <th class="text-end">Workflow Action</th>
         </tr>
       </thead>
       <tbody>
@@ -133,47 +115,63 @@
     </table>
   </div>
 </div>
+
+<!-- Intervention & Alert Modal -->
+<div class="modal fade" id="interventionModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><i class="bi bi-chat-square-text me-2 text-info"></i>Mentor Intervention &amp; Alert Log</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="p-3 rounded bg-light border mb-3" id="invStudentBanner">–</div>
+
+        <!-- Step 1: Send Alert -->
+        <div class="mb-4">
+          <h6 class="fw-bold small text-uppercase text-muted font-monospace mb-2">1. Send Early-Warning Alert</h6>
+          <textarea id="invAlertMessage" rows="2" class="form-control form-control-sm font-monospace mb-2"></textarea>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-primary btn-sm" id="sendEmailAlertBtn" data-role-staff>
+              <i class="bi bi-envelope-fill me-1"></i> Dispatch Email Alert
+            </button>
+            <button class="btn btn-outline-success btn-sm" id="sendWaAlertBtn" data-role-staff>
+              <i class="bi bi-whatsapp me-1"></i> Open WhatsApp Alert &amp; Log
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Log Mentor Meeting -->
+        <div class="mb-4" data-role-staff>
+          <h6 class="fw-bold small text-uppercase text-muted font-monospace mb-2">2. Log Mentor Meeting &amp; Action Plan</h6>
+          <div class="row g-2">
+            <div class="col-md-4">
+              <input type="date" id="invMeetingDate" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-6">
+              <input type="text" id="invActionNote" class="form-control form-control-sm" placeholder="e.g. Assigned extra practice sheets on Tree traversals">
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-primary btn-sm w-100" id="logMeetingBtn">Log</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- History -->
+        <div>
+          <h6 class="fw-bold small text-uppercase text-muted font-monospace mb-2">3. Recorded Alerts &amp; Mentor Actions</h6>
+          <div id="invHistoryList" class="p-3 rounded bg-light border small">No actions logged yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
 let currentFlagged = [];
-let activePodsData = {};
-let activePodSubject = 'DS';
-
-function renderFacultyPods() {
-  const row = document.getElementById('facultyPodsRow');
-  const teachers = activePodsData[activePodSubject] || [];
-  if (!teachers.length) {
-    row.innerHTML = '<div class="col-12 text-muted small">No students in this division scope.</div>';
-    return;
-  }
-
-  row.innerHTML = teachers.map(t => `
-    <div class="col-md-4">
-      <div class="p-3 rounded bg-light border h-100">
-        <div class="d-flex justify-content-between align-items-start mb-2 pb-2 border-bottom">
-          <div>
-            <div class="fw-bold">${t.name}</div>
-            <div class="small font-monospace text-muted">${t.role}</div>
-          </div>
-          <span class="badge bg-info bg-opacity-10 text-info font-monospace">${t.mentees.length} Mentees</span>
-        </div>
-        <div class="d-flex flex-column gap-2 mt-2">
-          ${t.mentees.map((m, idx) => `
-            <a href="/student-profile?prn=${encodeURIComponent(m.prn)}" class="p-2 rounded bg-white border text-decoration-none d-flex justify-content-between align-items-center">
-              <div>
-                <div class="fw-semibold small text-dark">${idx + 1}. ${m.name}</div>
-                <div class="font-monospace text-muted" style="font-size:0.74rem;">Div ${m.division} &bull; Att ${m.attendance}%</div>
-              </div>
-              <span class="badge ${m.subject_score < 60 ? 'bg-danger' : 'bg-warning'} font-monospace">${m.subject_score}%</span>
-            </a>
-          `).join('') || '<div class="small text-muted">No mentees needed.</div>'}
-        </div>
-      </div>
-    </div>
-  `).join('');
-}
+let activeStudentCase = null;
 
 async function loadRadar() {
   const threshold = document.getElementById('radarThreshold').value;
@@ -185,21 +183,17 @@ async function loadRadar() {
 
   const s = res.summary;
   currentFlagged = res.flagged_students || [];
-  activePodsData = res.faculty_pods || {};
 
   document.getElementById('radHealthyPct').textContent = `${s.healthy_pct}%`;
   document.getElementById('radFlaggedCount').textContent = s.flagged_count;
-  document.getElementById('radCriticalCount').textContent = s.critical_count;
   document.getElementById('radAttCount').textContent = s.low_attendance_count;
-  document.getElementById('radQueueCount').textContent = `${currentFlagged.length} student(s) prioritized`;
+  document.getElementById('radRecoveredCount').textContent = s.recovered_count || 0;
+  document.getElementById('radQueueCount').textContent = `${currentFlagged.length} student(s) in workflow`;
 
-  renderFacultyPods();
-
-  // Course Risk Bars
   const courses = [
-    { code: 'DS', name: 'CS201 - Data Structures', count: s.course_risks.DS },
-    { code: 'COA', name: 'CS202 - Computer Architecture', count: s.course_risks.COA },
-    { code: 'DM', name: 'CS203 - Discrete Mathematics', count: s.course_risks.DM },
+    { name: 'CS201 - Data Structures', count: s.course_risks.DS },
+    { name: 'CS202 - Computer Architecture', count: s.course_risks.COA },
+    { name: 'CS203 - Discrete Mathematics', count: s.course_risks.DM },
   ];
   document.getElementById('courseRiskBars').innerHTML = courses.map(c => {
     const pct = s.total_scoped ? Math.round((c.count / s.total_scoped) * 100) : 0;
@@ -218,23 +212,32 @@ async function loadRadar() {
     `;
   }).join('');
 
-  // Render Table
   const tbody = document.querySelector('#radarTable tbody');
-  if (currentFlagged.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-success fw-semibold">All students in this scope meet the selected score and attendance targets.</td></tr>';
+  if (!currentFlagged.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-success fw-semibold">All students meet score and attendance thresholds.</td></tr>';
     return;
   }
 
   tbody.innerHTML = currentFlagged.map(f => {
-    const prioBadge = f.priority === 'Critical'
-      ? '<span class="badge bg-danger">Critical</span>'
-      : '<span class="badge bg-warning">Moderate</span>';
+    const prioBadge = f.priority === 'Recovered'
+      ? '<span class="badge bg-success">Recovered</span>'
+      : (f.priority === 'Critical' ? '<span class="badge bg-danger">Critical</span>' : '<span class="badge bg-warning">Moderate</span>');
     const reasonsHtml = f.reasons.map(r => `<span class="badge bg-secondary bg-opacity-10 text-secondary me-1">${r}</span>`).join('');
     const t = f.assigned_teacher;
+    const inv = f.intervention;
+
+    let beforeAfterHtml = '<span class="small text-muted">No baseline logged</span>';
+    if (inv.baseline_score !== null && inv.baseline_score !== undefined) {
+      const d = inv.delta_score || 0;
+      const dCls = d > 0 ? 'text-success fw-bold' : (d < 0 ? 'text-danger' : 'text-muted');
+      const dSign = d > 0 ? `+${d}%` : `${d}%`;
+      beforeAfterHtml = `<div class="font-monospace small">${inv.baseline_score}% &rarr; <strong>${f.overall_score}%</strong> <span class="${dCls}">(${dSign})</span></div>`;
+    }
+
     return `
       <tr>
         <td>
-          <div>${prioBadge}</div>
+          <div>${prioBadge} <span class="badge bg-info bg-opacity-10 text-info ms-1">${inv.status}</span></div>
           <div class="mt-1">${reasonsHtml}</div>
         </td>
         <td>
@@ -243,54 +246,112 @@ async function loadRadar() {
         </td>
         <td>
           <div><strong class="text-info">${f.overall_score}%</strong> <span class="small text-muted">(SGPA ${f.sgpa})</span></div>
-          <div class="small font-monospace ${f.attendance < parseFloat(attMin) ? 'text-danger fw-bold' : 'text-muted'}">Att: ${f.attendance}%</div>
+          <div class="small font-monospace ${f.attendance < parseFloat(attMin) && !f.condoned ? 'text-danger fw-bold' : 'text-muted'}">
+            Att: ${f.attendance}% ${f.condoned ? '(Condoned)' : ''}
+          </div>
         </td>
         <td>
           <div class="fw-semibold">${f.weakest_subject}: <span class="text-danger">${f.weakest_score}%</span></div>
-          <div class="small text-muted">Weakest area: <strong>${f.weakest_component}</strong></div>
+          <div class="font-monospace small text-info">ESE Target: ${f.target_ese_marks}/50 (Now ${f.current_ese_marks})</div>
         </td>
         <td>
-          <div class="font-monospace small">Current ESE: <strong>${f.current_ese_marks}/50</strong></div>
-          <div class="font-monospace small text-info fw-bold">Target ESE: ${f.target_ese_marks}/50</div>
+          <div class="fw-semibold">${t.name}</div>
+          <div class="small font-monospace text-muted">${t.role}</div>
         </td>
-        <td>
-          <div class="fw-semibold text-dark">${t.name}</div>
-          <div class="small font-monospace text-muted">${t.subject} &bull; ${t.role}</div>
-        </td>
+        <td>${beforeAfterHtml}</td>
         <td class="text-end">
-          <button class="btn btn-sm btn-outline-primary me-1" onclick="showToast('Confirmed mentoring session with ${t.name} for ${f.name}', 'success')">
-            <i class="bi bi-calendar-check me-1"></i> Notify
+          <button class="btn btn-sm btn-primary open-inv-btn" data-prn="${f.prn}">
+            <i class="bi bi-chat-dots me-1"></i> Log / Alert (${(inv.alerts?.length || 0) + (inv.actions?.length || 0)})
           </button>
-          <a href="/student-profile?prn=${encodeURIComponent(f.prn)}" class="btn btn-sm btn-outline-light">Report</a>
         </td>
       </tr>
     `;
   }).join('');
+
+  document.querySelectorAll('.open-inv-btn').forEach(btn => {
+    btn.addEventListener('click', () => openInterventionModal(btn.dataset.prn));
+  });
 }
 
-document.querySelectorAll('#facultyPodTabs button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#facultyPodTabs button').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    activePodSubject = btn.dataset.subject;
-    renderFacultyPods();
-  });
+function openInterventionModal(prn) {
+  const f = currentFlagged.find(x => String(x.prn) === String(prn));
+  if (!f) return;
+  activeStudentCase = f;
+  document.getElementById('invStudentBanner').innerHTML = `
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div><strong>${f.name}</strong> (PRN ${f.prn}, Div ${f.division}) &bull; Score: <strong>${f.overall_score}%</strong> &bull; Att: <strong>${f.attendance}%</strong></div>
+      <span class="badge bg-info bg-opacity-10 text-info">Mentor: ${f.assigned_teacher.name}</span>
+    </div>
+  `;
+  document.getElementById('invAlertMessage').value =
+    `Hi ${f.name.split(' ')[0]}, AcadPulse Early Warning: Your ${f.weakest_subject} score is ${f.weakest_score}% (Attendance ${f.attendance}%). Please meet ${f.assigned_teacher.name} to review your target ESE plan (${f.target_ese_marks}/50).`;
+  document.getElementById('invMeetingDate').value = new Date().toISOString().slice(0, 10);
+  renderInterventionHistory();
+  new bootstrap.Modal(document.getElementById('interventionModal')).show();
+}
+
+function renderInterventionHistory() {
+  if (!activeStudentCase) return;
+  const inv = activeStudentCase.intervention || { alerts: [], actions: [] };
+  const rows = [
+    ...(inv.alerts || []).map(a => `<div class="py-1 border-bottom"><span class="badge bg-info bg-opacity-10 text-info me-1">${a.channel}</span> ${a.message} <span class="text-muted font-monospace">(${a.timestamp})</span></div>`),
+    ...(inv.actions || []).map(a => `<div class="py-1 border-bottom"><span class="badge bg-success bg-opacity-10 text-success me-1">Meeting ${a.date}</span> ${a.note}</div>`)
+  ];
+  document.getElementById('invHistoryList').innerHTML = rows.join('') || 'No alerts or meetings logged for this student yet.';
+}
+
+async function submitIntervention(type, payloadObj) {
+  if (!activeStudentCase) return;
+  const prn = activeStudentCase.prn;
+  const baseline = activeStudentCase.overall_score;
+  AcadPulseStore.recordIntervention(prn, activeStudentCase.name, type, payloadObj, baseline);
+
+  const apiPayload = { prn, student_name: activeStudentCase.name, baseline_score: baseline };
+  apiPayload[type] = payloadObj;
+  await apiFetch('/api/interventions/log', { method: 'POST', body: JSON.stringify(apiPayload) });
+
+  if (type === 'alert') activeStudentCase.intervention.alerts.unshift(payloadObj);
+  else activeStudentCase.intervention.actions.unshift(payloadObj);
+  if (activeStudentCase.intervention.baseline_score === null) {
+    activeStudentCase.intervention.baseline_score = baseline;
+  }
+  renderInterventionHistory();
+  loadRadar();
+}
+
+document.getElementById('sendEmailAlertBtn').addEventListener('click', () => {
+  const msg = document.getElementById('invAlertMessage').value;
+  submitIntervention('alert', { channel: 'Email', message: msg, timestamp: new Date().toLocaleString() });
+  showToast(`Email alert logged for ${activeStudentCase.name}`, 'success');
+});
+
+document.getElementById('sendWaAlertBtn').addEventListener('click', () => {
+  const msg = document.getElementById('invAlertMessage').value;
+  submitIntervention('alert', { channel: 'WhatsApp', message: msg, timestamp: new Date().toLocaleString() });
+  showToast(`WhatsApp alert logged for ${activeStudentCase.name}`, 'success');
+});
+
+document.getElementById('logMeetingBtn').addEventListener('click', () => {
+  const date = document.getElementById('invMeetingDate').value || new Date().toISOString().slice(0, 10);
+  const note = document.getElementById('invActionNote').value.trim();
+  if (!note) return showToast('Please enter a meeting note or action plan.', 'warning');
+  submitIntervention('action', { date, note });
+  document.getElementById('invActionNote').value = '';
+  showToast(`Mentor meeting logged for ${activeStudentCase.name}`, 'success');
 });
 
 document.getElementById('exportRadarCsvBtn').addEventListener('click', () => {
-  if (!currentFlagged.length) {
-    showToast('No flagged students to export.', 'warning');
-    return;
-  }
-  const headers = ['Priority', 'PRN', 'Name', 'Division', 'Overall_%', 'SGPA', 'Attendance_%', 'Weakest_Course', 'Target_ESE', 'Faculty_Mentor'];
+  if (!currentFlagged.length) return showToast('No cases to export.', 'warning');
+  const headers = ['Priority', 'Workflow_Status', 'PRN', 'Name', 'Division', 'Overall_%', 'Attendance_%', 'Weakest_Course', 'Target_ESE', 'Faculty_Mentor', 'Baseline_%', 'Delta_%'];
   const rows = currentFlagged.map(f => [
-    f.priority, f.prn, `"${f.name}"`, f.division, f.overall_score, f.sgpa, f.attendance, f.weakest_subject, f.target_ese_marks, `"${f.assigned_teacher.name}"`
+    f.priority, f.intervention.status, f.prn, `"${f.name}"`, f.division, f.overall_score, f.attendance,
+    f.weakest_subject, f.target_ese_marks, `"${f.assigned_teacher.name}"`,
+    f.intervention.baseline_score ?? '', f.intervention.delta_score ?? ''
   ].join(','));
-  const csv = [headers.join(','), ...rows].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = 'acadpulse_remedial_interventions.csv';
+  link.download = 'acadpulse_intervention_workflow.csv';
   link.click();
 });
 

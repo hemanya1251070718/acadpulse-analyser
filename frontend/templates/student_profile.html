@@ -17,12 +17,15 @@
     </div>
     <div class="col-lg-6">
       <div class="d-flex gap-2 align-items-center flex-wrap justify-content-lg-end">
-        <div class="input-group input-group-sm" style="max-width: 310px;">
+        <div class="input-group input-group-sm" style="max-width: 310px;" data-role-staff>
           <span class="input-group-text"><i class="bi bi-search"></i></span>
           <input type="text" id="studentLookupInput" list="studentDatalist" class="form-control font-monospace" placeholder="Search Name, Roll No, or PRN...">
           <datalist id="studentDatalist"></datalist>
           <button class="btn btn-primary" id="studentLookupBtn">Open</button>
         </div>
+        <span class="badge bg-primary bg-opacity-10 text-primary font-monospace d-none" id="studentRoleBanner">
+          <i class="bi bi-shield-lock-fill me-1"></i> STUDENT SELF-SERVICE VIEW
+        </span>
         <button class="btn btn-outline-light btn-sm" onclick="window.print()">
           <i class="bi bi-printer me-1"></i> Print
         </button>
@@ -368,7 +371,17 @@ document.getElementById('simResetBtn').addEventListener('click', syncSimulatorFr
   document.getElementById(id).addEventListener('input', runSimulation);
 });
 
-document.addEventListener('DOMContentLoaded', () => {
+function initStudentProfileView() {
+  const sess = (window.AcadPulseAuth && typeof AcadPulseAuth.getSession === 'function')
+    ? AcadPulseAuth.getSession()
+    : { role: 'faculty', prn: '' };
+  const banner = document.getElementById('studentRoleBanner');
+  if (sess && sess.role === 'student' && sess.prn) {
+    if (banner) banner.classList.remove('d-none');
+    loadStudentReport({ prn: sess.prn });
+    return;
+  }
+  if (banner) banner.classList.add('d-none');
   loadDatalist();
   const urlParams = new URLSearchParams(window.location.search);
   const prn = urlParams.get('prn');
@@ -376,6 +389,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (prn) loadStudentReport({ prn });
   else if (q) loadStudentReport({ q });
   else loadStudentReport();
-});
+}
+
+document.addEventListener('DOMContentLoaded', initStudentProfileView);
+window.addEventListener('acadpulse:role-changed', initStudentProfileView);
+window.addEventListener('acadpulse:synced', initStudentProfileView);
 </script>
 {% endblock %}

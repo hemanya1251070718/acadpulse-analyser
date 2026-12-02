@@ -1,6 +1,5 @@
 // ==========================================================================
-// ACADPULSE — CYBER-COCKPIT & THOR THUNDER ENGINE
-// Procedural Lightning Storm, Bi-Directional Scroll-Reveal & Apple Glass Specular
+// ACADPULSE — SYSTEM ENGINE, ROLE AUTH & CROSS-TAB STORE
 // ==========================================================================
 
 function showToast(message, type = 'primary') {
@@ -14,22 +13,69 @@ function showToast(message, type = 'primary') {
   toast.show();
 }
 
-// Shared local delta store so edits sync instantly across all tabs & serverless instances
+// Role-Based Session Manager (Admin/HOD, Faculty, Student)
+const AcadPulseAuth = {
+  KEY: 'acadpulse_auth_v1',
+  getSession() {
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return { role: 'faculty', label: 'Faculty Advisor', prn: '' };
+  },
+  setSession(role, label, prn = '') {
+    const sess = { role, label, prn };
+    try { localStorage.setItem(this.KEY, JSON.stringify(sess)); } catch {}
+    this.applyRoleUI();
+    window.dispatchEvent(new CustomEvent('acadpulse-role-changed', { detail: sess }));
+    return sess;
+  },
+  isAdmin() { return this.getSession().role === 'admin'; },
+  isStaff() {
+    const r = this.getSession().role;
+    return r === 'admin' || r === 'faculty';
+  },
+  isStudent() { return this.getSession().role === 'student'; },
+  applyRoleUI() {
+    const sess = this.getSession();
+    const badge = document.getElementById('navRoleLabel');
+    if (badge) {
+      badge.textContent = sess.role === 'admin' ? 'HOD / Admin' : (sess.role === 'student' ? 'Student' : 'Faculty');
+    }
+    document.querySelectorAll('[data-role-admin]').forEach(el => {
+      el.classList.toggle('d-none', sess.role !== 'admin');
+    });
+    document.querySelectorAll('[data-role-staff]').forEach(el => {
+      el.classList.toggle('d-none', sess.role === 'student');
+    });
+    document.querySelectorAll('[data-role-locked-msg]').forEach(el => {
+      el.classList.toggle('d-none', sess.role === 'admin');
+    });
+  }
+};
+
+// Shared local delta store so edits, audit logs, condonations & interventions persist across serverless containers
 const AcadPulseStore = {
   KEY: 'acadpulse_patch_v1',
+  _empty() {
+    return { updated: {}, added: {}, deleted: [], divisions: [], audit_logs: [], interventions: {}, condonations: {} };
+  },
   _read() {
     try {
       const raw = localStorage.getItem(this.KEY);
-      if (!raw) return { updated: {}, added: {}, deleted: [], divisions: [] };
-      const parsed = JSON.parse(raw);
+      if (!raw) return this._empty();
+      const p = JSON.parse(raw);
       return {
-        updated: parsed.updated || {},
-        added: parsed.added || {},
-        deleted: Array.isArray(parsed.deleted) ? parsed.deleted : [],
-        divisions: Array.isArray(parsed.divisions) ? parsed.divisions : []
+        updated: p.updated || {},
+        added: p.added || {},
+        deleted: Array.isArray(p.deleted) ? p.deleted : [],
+        divisions: Array.isArray(p.divisions) ? p.divisions : [],
+        audit_logs: Array.isArray(p.audit_logs) ? p.audit_logs : [],
+        interventions: p.interventions || {},
+        condonations: p.condonations || {}
       };
     } catch {
-      return { updated: {}, added: {}, deleted: [], divisions: [] };
+      return this._empty();
     }
   },
   _write(patch) {
@@ -51,7 +97,22 @@ const AcadPulseStore = {
       }
     }
   },
-  recordUpdate(prn, fields) {
+  _pushAudit(patch, prn, name, target, detail) {
+    const sess = AcadPulseAuth.getSession();
+    const now = new Date();
+    const ts = now.toISOString().replace('T', ' ').slice(0, 19);
+    patch.audit_logs.unshift({
+      id: `AUD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      timestamp: ts,
+      actor: sess.label || sess.role,
+      prn: String(prn),
+      name: name || String(prn),
+      target,
+      detail
+    });
+    patch.audit_logs = patch.audit_logs.slice(0, 80);
+  },
+  recordUpdate(prn, fields, auditMeta = null) {
     const key = String(prn);
     const patch = this._read();
     if (patch.added[key]) {
@@ -60,9 +121,12 @@ const AcadPulseStore = {
       patch.updated[key] = patch.updated[key] || {};
       this._mergeFields(patch.updated[key], fields);
     }
+    if (auditMeta) {
+      this._pushAudit(patch, key, auditMeta.name, auditMeta.target, auditMeta.detail);
+    }
     this._write(patch);
   },
-  recordBatchUpdate(updates) {
+  recordBatchUpdate(updates, auditLabel = 'Bulk Marks Commit') {
     const patch = this._read();
     for (const item of updates || []) {
       const key = String(item.prn || '');
@@ -76,6 +140,7 @@ const AcadPulseStore = {
         this._mergeFields(patch.updated[key], fields);
       }
     }
+    this._pushAudit(patch, 'BATCH', `${(updates || []).length} Students`, auditLabel, `Updated ${(updates || []).length} student record(s)`);
     this._write(patch);
   },
   recordAdd(student) {
@@ -84,6 +149,7 @@ const AcadPulseStore = {
     const patch = this._read();
     patch.deleted = patch.deleted.filter(d => String(d) !== key);
     patch.added[key] = student;
+    this._pushAudit(patch, key, student.name, 'Student Enrolled', `Division ${student.division || 'A'}`);
     this._write(patch);
   },
   recordDelete(prn) {
@@ -92,6 +158,7 @@ const AcadPulseStore = {
     delete patch.added[key];
     delete patch.updated[key];
     if (!patch.deleted.includes(key)) patch.deleted.push(key);
+    this._pushAudit(patch, key, key, 'Student Removed', 'Removed from active cohort');
     this._write(patch);
   },
   recordDivision(divName) {
@@ -100,15 +167,48 @@ const AcadPulseStore = {
     const patch = this._read();
     if (!patch.divisions.includes(clean)) {
       patch.divisions.push(clean);
+      this._pushAudit(patch, 'DIV', `Division ${clean}`, 'Division Created', `Added Division ${clean}`);
       this._write(patch);
     }
+  },
+  recordCondonation(prn, name, granted, reason) {
+    const key = String(prn);
+    const patch = this._read();
+    patch.condonations[key] = { granted: !!granted, reason: reason || '' };
+    this._pushAudit(patch, key, name, 'Attendance Condonation', granted ? `Granted (${reason || 'Approved'})` : 'Revoked');
+    this._write(patch);
+  },
+  recordIntervention(prn, name, type, payloadObj, baselineScore) {
+    const key = String(prn);
+    const patch = this._read();
+    const cur = patch.interventions[key] || { alerts: [], actions: [], baseline_score: null };
+    if (cur.baseline_score === null && baselineScore !== undefined) {
+      cur.baseline_score = baselineScore;
+    }
+    if (type === 'alert') {
+      cur.alerts.unshift(payloadObj);
+      this._pushAudit(patch, key, name, `Alert (${payloadObj.channel})`, payloadObj.message || 'Alert sent');
+    } else if (type === 'action') {
+      cur.actions.unshift(payloadObj);
+      this._pushAudit(patch, key, name, 'Mentor Action Logged', payloadObj.note);
+    }
+    patch.interventions[key] = cur;
+    this._write(patch);
   },
   clearAll() {
     try { localStorage.removeItem(this.KEY); } catch {}
   },
   hasEdits() {
     const p = this._read();
-    return Object.keys(p.updated).length > 0 || Object.keys(p.added).length > 0 || p.deleted.length > 0 || p.divisions.length > 0;
+    return (
+      Object.keys(p.updated).length > 0 ||
+      Object.keys(p.added).length > 0 ||
+      p.deleted.length > 0 ||
+      p.divisions.length > 0 ||
+      p.audit_logs.length > 0 ||
+      Object.keys(p.interventions).length > 0 ||
+      Object.keys(p.condonations).length > 0
+    );
   },
   getHeader() {
     if (!this.hasEdits()) return null;
@@ -146,7 +246,11 @@ async function syncDivisionSelects(selectConfigs) {
 async function apiFetch(url, options = {}) {
   try {
     const patchHeader = AcadPulseStore.getHeader();
-    const extraHeaders = patchHeader ? { 'X-AcadPulse-Patch': patchHeader } : {};
+    const sess = AcadPulseAuth.getSession();
+    const extraHeaders = {
+      'X-AcadPulse-Role': sess.label || sess.role || 'Faculty',
+      ...(patchHeader ? { 'X-AcadPulse-Patch': patchHeader } : {})
+    };
     const res = await fetch(url, {
       cache: 'no-store',
       headers: {
@@ -167,364 +271,51 @@ async function apiFetch(url, options = {}) {
   }
 }
 
-// --------------------------------------------------------------------------
-// Thor Lightning / Thunderbolts Canvas Engine
-// Live procedural electric storm dancing around the central AcadPulse ⚡ logo
-// --------------------------------------------------------------------------
-
-function initThunderEngine() {
-  const canvas = document.getElementById('thunderCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  let width = (canvas.width = window.innerWidth);
-  let height = (canvas.height = window.innerHeight);
-
-  window.addEventListener('resize', () => {
-    if (!canvas) return;
-    width = canvas.width = window.innerWidth;
-    height = canvas.height = window.innerHeight;
-  });
-
-  // Lightning Bolt Data Structures
-  const bolts = [];
-  const sparks = [];
-  let flashOpacity = 0;
-
-  class Bolt {
-    constructor(startX, startY, endX, endY, branches = 2) {
-      this.segments = [];
-      this.alpha = 1;
-      this.branches = branches;
-      this.build(startX, startY, endX, endY);
-    }
-
-    build(x1, y1, x2, y2) {
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const dist = Math.hypot(dx, dy);
-      const steps = Math.max(8, Math.floor(dist / 22));
-
-      let curX = x1;
-      let curY = y1;
-      this.segments.push({ x1: curX, y1: curY, x2: curX, y2: curY });
-
-      for (let i = 1; i <= steps; i++) {
-        const progress = i / steps;
-        const targetX = x1 + dx * progress;
-        const targetY = y1 + dy * progress;
-
-        // Perpendicular fractal jitter
-        const normalX = -dy / dist;
-        const normalY = dx / dist;
-        const jitter = (Math.random() - 0.5) * 38;
-
-        const nextX = i === steps ? x2 : targetX + normalX * jitter;
-        const nextY = i === steps ? y2 : targetY + normalY * jitter;
-
-        this.segments.push({ x1: curX, y1: curY, x2: nextX, y2: nextY });
-
-        // Branching secondary forks
-        if (this.branches > 0 && Math.random() < 0.28 && i > 2 && i < steps - 1) {
-          const branchLength = dist * (0.2 + Math.random() * 0.25);
-          const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.2;
-          const bx2 = nextX + Math.cos(angle) * branchLength;
-          const by2 = nextY + Math.sin(angle) * branchLength;
-          bolts.push(new Bolt(nextX, nextY, bx2, by2, this.branches - 1));
-        }
-
-        curX = nextX;
-        curY = nextY;
-      }
-
-      // Spawn impact sparks
-      for (let s = 0; s < 6; s++) {
-        sparks.push({
-          x: x2,
-          y: y2,
-          vx: (Math.random() - 0.5) * 8,
-          vy: (Math.random() - 0.5) * 8,
-          life: 1,
-          decay: 0.04 + Math.random() * 0.04
-        });
-      }
-    }
-
-    draw(ctx) {
-      ctx.save();
-      ctx.lineCap = 'round';
-
-      // Outer Corona Glow
-      ctx.strokeStyle = `rgba(139, 92, 246, ${this.alpha * 0.55})`;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      for (const seg of this.segments) {
-        ctx.moveTo(seg.x1, seg.y1);
-        ctx.lineTo(seg.x2, seg.y2);
-      }
-      ctx.stroke();
-
-      // Middle Cyan Arc
-      ctx.strokeStyle = `rgba(56, 189, 248, ${this.alpha * 0.85})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      for (const seg of this.segments) {
-        ctx.moveTo(seg.x1, seg.y1);
-        ctx.lineTo(seg.x2, seg.y2);
-      }
-      ctx.stroke();
-
-      // Core White Plasma
-      ctx.strokeStyle = `rgba(255, 255, 255, ${this.alpha})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (const seg of this.segments) {
-        ctx.moveTo(seg.x1, seg.y1);
-        ctx.lineTo(seg.x2, seg.y2);
-      }
-      ctx.stroke();
-
-      ctx.restore();
-    }
-  }
-
-  // Trigger electric bolt targeting near center emblem
-  function spawnThunderbolt() {
-    const centerX = width / 2;
-    const centerY = height * 0.44;
-
-    // Originates from sky / perimeter
-    const side = Math.random();
-    let sx, sy;
-    if (side < 0.5) {
-      sx = centerX + (Math.random() - 0.5) * width * 0.7;
-      sy = Math.random() * 80;
-    } else if (side < 0.75) {
-      sx = Math.random() * 120;
-      sy = centerY + (Math.random() - 0.5) * height * 0.5;
-    } else {
-      sx = width - Math.random() * 120;
-      sy = centerY + (Math.random() - 0.5) * height * 0.5;
-    }
-
-    // Strike around the AcadPulse emblem
-    const tx = centerX + (Math.random() - 0.5) * 220;
-    const ty = centerY + (Math.random() - 0.5) * 200;
-
-    bolts.push(new Bolt(sx, sy, tx, ty, 2));
-    flashOpacity = 0.22;
-  }
-
-  let lastSpawn = 0;
-  function loop(timestamp) {
-    // Semi-clear for electric trail
-    ctx.clearRect(0, 0, width, height);
-
-    if (flashOpacity > 0.01) {
-      ctx.fillStyle = `rgba(139, 92, 246, ${flashOpacity * 0.22})`;
-      ctx.fillRect(0, 0, width, height);
-      flashOpacity *= 0.93;
-    }
-
-    // Slower, majestic lightning strikes (every 1.8s - 3.8s)
-    if (timestamp - lastSpawn > 1800 + Math.random() * 2000) {
-      spawnThunderbolt();
-      lastSpawn = timestamp;
-    }
-
-    // Draw and gracefully fade bolts (slower fade rate 0.022 instead of 0.055)
-    for (let i = bolts.length - 1; i >= 0; i--) {
-      const b = bolts[i];
-      b.draw(ctx);
-      b.alpha -= 0.022;
-      if (b.alpha <= 0) {
-        bolts.splice(i, 1);
-      }
-    }
-
-    // Draw and fade sparks gently
-    for (let i = sparks.length - 1; i >= 0; i--) {
-      const s = sparks[i];
-      s.x += s.vx * 0.7;
-      s.y += s.vy * 0.7;
-      s.life -= s.decay * 0.45;
-
-      if (s.life > 0) {
-        ctx.fillStyle = `rgba(56, 189, 248, ${s.life * 0.9})`;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, 2, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        sparks.splice(i, 1);
-      }
-    }
-
-    requestAnimationFrame(loop);
-  }
-
-  requestAnimationFrame(loop);
-}
-
-// --------------------------------------------------------------------------
-// Bi-Directional Scroll-Reveal Observer
-// Fades in & blurs out smoothly both when scrolling DOWN and scrolling UP!
-// --------------------------------------------------------------------------
-
+// Scroll-Reveal Observer
 let scrollObserver = null;
-
 function initScrollReveal(scope = document) {
   if (!('IntersectionObserver' in window)) {
-    const all = scope.querySelectorAll('.reveal-on-scroll');
-    all.forEach(el => el.classList.add('revealed'));
+    scope.querySelectorAll('.reveal-on-scroll').forEach(el => el.classList.add('revealed'));
     return;
   }
-
   if (!scrollObserver) {
-    const observerOptions = {
-      root: null,
-      rootMargin: '0px 0px -100px 0px',
-      threshold: 0.14
-    };
-
     scrollObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           entry.target.classList.add('revealed');
-        } else {
-          // Allow re-triggering fade in / fade out when user scrolls back UP!
-          const rect = entry.target.getBoundingClientRect();
-          if (rect.top > window.innerHeight * 0.95 || rect.bottom < 0) {
-            entry.target.classList.remove('revealed');
-          }
+          scrollObserver.unobserve(entry.target);
         }
       });
-    }, observerOptions);
+    }, { rootMargin: '0px 0px -40px 0px', threshold: 0.08 });
   }
-
-  const elements = scope.querySelectorAll('.reveal-on-scroll');
-  elements.forEach((el, index) => {
+  scope.querySelectorAll('.reveal-on-scroll').forEach(el => {
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight && rect.bottom > 80) {
-      setTimeout(() => {
-        el.classList.add('revealed');
-      }, Math.min(index * 50, 300));
-    }
-    scrollObserver.observe(el);
-  });
-
-  attachSpecularTracking(scope);
-}
-
-// --------------------------------------------------------------------------
-// Apple Liquid Glass Specular Cursor Reflection
-// --------------------------------------------------------------------------
-
-function attachSpecularTracking(scope = document) {
-  const cards = scope.querySelectorAll('.game-card, .apple-glass, .stat-card, .apple-glass-heading, .card, .cockpit-card');
-  cards.forEach(card => {
-    if (card._hasSpecular) return;
-    card._hasSpecular = true;
-
-    card.addEventListener('mousemove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      card.style.setProperty('--mouse-x', `${x}px`);
-      card.style.setProperty('--mouse-y', `${y}px`);
-    });
-
-    card.addEventListener('mouseleave', () => {
-      card.style.setProperty('--mouse-x', `-999px`);
-      card.style.setProperty('--mouse-y', `-999px`);
-    });
-  });
-}
-
-// --------------------------------------------------------------------------
-// Dashboard Navbar Scroll Revealer (Clean Hero -> Reveals Past Cover)
-// --------------------------------------------------------------------------
-
-function initDashboardNavbarReveal() {
-  const navbar = document.getElementById('appMainNavbar');
-  if (!navbar || !navbar.classList.contains('app-navbar-dashboard')) return;
-
-  // Trigger navbar after user scrolls 2 to 3 times past the front hero screen
-  const triggerOffset = Math.max(window.innerHeight * 0.72, 620);
-
-  function checkNavbar() {
-    if (window.scrollY > triggerOffset) {
-      navbar.classList.add('navbar-visible');
+    if (rect.top < window.innerHeight) {
+      el.classList.add('revealed');
     } else {
-      navbar.classList.remove('navbar-visible');
+      scrollObserver.observe(el);
     }
-  }
-
-  window.addEventListener('scroll', checkNavbar, { passive: true });
-  checkNavbar();
-}
-
-// --------------------------------------------------------------------------
-// Fernwood Hero Showcase Interactive Animations (Gauge & Progress Bars)
-// --------------------------------------------------------------------------
-
-function initFernwoodHeroAnimations() {
-  // Animate speedometer gauge arc
-  const gaugePath = document.querySelector('.gauge-meter-path');
-  if (gaugePath) {
-    gaugePath.style.strokeDasharray = '235.6';
-    gaugePath.style.strokeDashoffset = '235.6';
-    setTimeout(() => {
-      gaugePath.style.transition = 'stroke-dashoffset 1.8s cubic-bezier(0.16, 1, 0.3, 1)';
-      gaugePath.style.strokeDashoffset = '18.8'; // 92% of arc
-    }, 400);
-  }
-
-  // Animate horizontal progress bars in left card
-  const bars = document.querySelectorAll('.card-left-tilt .bar-fill');
-  bars.forEach((bar, i) => {
-    const targetW = bar.style.width;
-    bar.style.width = '0%';
-    setTimeout(() => {
-      bar.style.transition = 'width 1.2s cubic-bezier(0.16, 1, 0.3, 1)';
-      bar.style.width = targetW;
-    }, 300 + i * 120);
   });
 }
 
-function initFloatingHeaderScroll() {
-  const header = document.getElementById('siteFloatingHeader');
-  if (!header) return;
-
-  function onScroll() {
-    if (window.scrollY > 40) {
-      header.classList.add('header-scrolled');
-    } else {
-      header.classList.remove('header-scrolled');
-    }
-  }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-}
-
-// Initialize on DOM Ready
 document.addEventListener('DOMContentLoaded', () => {
-  initThunderEngine();
-  initDashboardNavbarReveal();
-  initFloatingHeaderScroll();
-  initFernwoodHeroAnimations();
   initScrollReveal();
+  AcadPulseAuth.applyRoleUI();
 
-  // Re-observe elements on tab clicks
-  document.querySelectorAll('button[data-bs-toggle="pill"], button[data-bs-toggle="tab"]').forEach(tabTrigger => {
-    tabTrigger.addEventListener('shown.bs.tab', (event) => {
-      const targetSelector = event.target.getAttribute('data-bs-target');
-      if (targetSelector) {
-        const targetPane = document.querySelector(targetSelector);
-        if (targetPane) {
-          initScrollReveal(targetPane);
-        }
+  // Role login modal submit buttons
+  document.querySelectorAll('.role-switch-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const role = btn.dataset.role;
+      const label = btn.dataset.label;
+      const prn = document.getElementById('studentRolePrn')?.value?.trim() || '1251070718';
+      AcadPulseAuth.setSession(role, label, role === 'student' ? prn : '');
+      const modalEl = document.getElementById('roleLoginModal');
+      if (modalEl && typeof bootstrap !== 'undefined') {
+        bootstrap.Modal.getInstance(modalEl)?.hide();
+      }
+      showToast(`Signed in as ${label}`, 'success');
+      if (role === 'student' && !window.location.pathname.includes('/student-profile')) {
+        window.location.href = `/student-profile?prn=${encodeURIComponent(prn)}`;
       }
     });
   });

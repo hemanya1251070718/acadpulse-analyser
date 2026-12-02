@@ -12,16 +12,26 @@ client = app.test_client()
 
 endpoints = [
     ("GET", "/"),
+    ("GET", "/cohort"),
     ("GET", "/students"),
     ("GET", "/assessments"),
     ("GET", "/merit-list"),
     ("GET", "/student-profile"),
     ("GET", "/remedial-radar"),
+    ("GET", "/result-analysis"),
     ("GET", "/dsa-workbench"),
     ("GET", "/curriculum-graph"),
     ("GET", "/syllabus-coverage"),
     ("GET", "/api/dashboard/summary"),
     ("GET", "/api/students/list"),
+    ("POST", "/api/students/validate-csv", {
+        "csv_text": "prn,subject,mse,ese,lab,proj\n1251070718,DS,28,46,18,19\n9999999999,DS,25,40,15,15"
+    }),
+    ("POST", "/api/cohort", {
+        "subject": "ALL",
+        "formula": "(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)",
+        "algorithm": "heapsort"
+    }),
     ("GET", "/api/analytics/student-report?prn=1251070718"),
     ("POST", "/api/analytics/what-if", {
         "prn": "1251070718",
@@ -31,7 +41,10 @@ endpoints = [
         "lab": 18,
         "proj": 19
     }),
-    ("GET", "/api/analytics/remedial-radar?threshold=72&attendance_min=80"),
+    ("GET", "/api/analytics/remedial-radar?threshold=72&attendance_min=75"),
+    ("GET", "/api/analytics/result-analysis"),
+    ("GET", "/api/audit-logs"),
+    ("GET", "/api/divisions/list"),
     ("POST", "/api/ranking/generate", {
         "subject": "DS",
         "formula": "(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)",
@@ -70,6 +83,6 @@ for ep in endpoints:
         all_passed = False
 
 if all_passed:
-    print("\n>>> ALL 18 ENDPOINTS PASSED WITH 200 OK ON LOCAL FLASK! <<<")
+    print(f"\n>>> ALL {len(endpoints)} ENDPOINTS PASSED WITH 200 OK ON LOCAL FLASK! <<<")
 else:
     sys.exit(1)

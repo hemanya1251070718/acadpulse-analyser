@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+{% block title %}Department Result Analysis Report | AcadPulse{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="apple-glass-heading glass-hover p-4 mb-4 reveal-on-scroll">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="telemetry-badge-sharp">
+          <i class="bi bi-file-earmark-bar-graph-fill me-1"></i> ONE-CLICK SEMESTER RESULT REPORT
+        </span>
+        <span class="small font-monospace text-muted">NAAC / NBA &bull; HOD SUBMISSION READY</span>
+      </div>
+      <h2 class="fw-bold mb-1">Department Result Analysis Report</h2>
+      <p class="mb-0 small text-muted">Consolidated pass percentage, distinction ratio, grade distribution, division comparison, batch deltas, and shortage roster generated automatically from live cohort data.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <button class="btn btn-outline-light btn-sm" onclick="loadResultAnalysis()">
+        <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+      </button>
+      <button class="btn btn-outline-primary btn-sm" id="exportReportCsvBtn">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Report CSV
+      </button>
+      <button class="btn btn-primary btn-sm" onclick="window.print()">
+        <i class="bi bi-printer-fill me-1"></i> Print / Save PDF
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Batch Comparison Banner -->
+<div class="card p-3 mb-4 reveal-on-scroll delay-1">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-graph-up-arrow text-primary fs-5"></i>
+      <span class="small fw-bold">Batch-over-Batch Comparison:</span>
+      <span class="small text-muted" id="raBatchComparisonText">Comparing active semester cohort against previous academic batch baseline...</span>
+    </div>
+    <span class="badge bg-primary bg-opacity-10 text-primary font-monospace" id="raCohortCountBadge">Loading cohort...</span>
+  </div>
+</div>
+
+<!-- 4 Primary Overview KPIs -->
+<div class="row g-3 mb-4 reveal-on-scroll delay-1">
+  <div class="col-md-3 col-sm-6">
+    <div class="card p-3 h-100">
+      <div class="small text-muted font-monospace text-uppercase">Overall Pass Rate</div>
+      <div class="d-flex align-items-baseline gap-2 mt-1">
+        <div class="display-6 fw-bold text-success font-monospace" id="raPassPct">–%</div>
+        <span class="small font-monospace" id="raDeltaPass"></span>
+      </div>
+      <div class="small text-muted mt-1" id="raPrevPass">Previous batch: –%</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="card p-3 h-100">
+      <div class="small text-muted font-monospace text-uppercase">Distinction (&ge;75%)</div>
+      <div class="display-6 fw-bold text-primary font-monospace mt-1" id="raDistinctionPct">–%</div>
+      <div class="small text-muted mt-1">Students scoring 75+ composite</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="card p-3 h-100">
+      <div class="small text-muted font-monospace text-uppercase">Department Mean SGPA</div>
+      <div class="d-flex align-items-baseline gap-2 mt-1">
+        <div class="display-6 fw-bold font-monospace" id="raMeanSgpa">–</div>
+        <span class="small font-monospace" id="raDeltaSgpa"></span>
+      </div>
+      <div class="small text-muted mt-1" id="raPrevSgpa">Previous batch: – SGPA</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-sm-6">
+    <div class="card p-3 h-100">
+      <div class="small text-muted font-monospace text-uppercase">Exam Eligibility (&ge;75% Att.)</div>
+      <div class="display-6 fw-bold text-info font-monospace mt-1" id="raEligiblePct">–%</div>
+      <div class="small text-muted mt-1" id="raShortageSub">– student(s) with attendance shortage</div>
+    </div>
+  </div>
+</div>
+
+<!-- Grade Distribution Chart + Division Breakdown -->
+<div class="row g-4 mb-4 reveal-on-scroll delay-2">
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Grade Distribution (O to F)</h6>
+          <small class="text-muted">Bucketed institutional grade counts across full cohort</small>
+        </div>
+        <span class="badge bg-secondary bg-opacity-10 text-secondary font-monospace">7 GRADE BUCKETS</span>
+      </div>
+      <div style="height: 270px; position: relative;">
+        <canvas id="gradeDistributionChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0"><i class="bi bi-diagram-3-fill me-2 text-success"></i>Division-wise Performance</h6>
+          <small class="text-muted">Side-by-side cohort metrics grouped by academic division</small>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr class="font-monospace small text-muted">
+              <th>Division</th>
+              <th>Students</th>
+              <th>Mean %</th>
+              <th>Mean SGPA</th>
+              <th>Pass %</th>
+              <th>Eligible %</th>
+            </tr>
+          </thead>
+          <tbody id="raDivisionBody">
+            <tr><td colspan="6" class="text-center text-muted py-4">Loading division summary...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Subject-wise Performance Matrix -->
+<div class="card p-4 mb-4 reveal-on-scroll delay-2">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h6 class="fw-bold mb-0"><i class="bi bi-journal-check me-2 text-primary"></i>Course-wise Result Summary</h6>
+      <small class="text-muted">Highest, mean, lowest composite score, pass rate, and distinction rate per subject</small>
+    </div>
+    <span class="small font-monospace text-muted">SCALE: 0–100 COMPOSITE</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr class="font-monospace small text-muted">
+          <th>Course</th>
+          <th>Highest</th>
+          <th>Class Mean</th>
+          <th>Lowest</th>
+          <th>Pass %</th>
+          <th>Distinction %</th>
+          <th>Failures (&lt;40)</th>
+        </tr>
+      </thead>
+      <tbody id="raCourseBody">
+        <tr><td colspan="7" class="text-center text-muted py-4">Loading course matrix...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Toppers & Detention / Attention List -->
+<div class="row g-4 mb-4 reveal-on-scroll delay-3">
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0"><i class="bi bi-trophy-fill me-2 text-warning"></i>Department Top 5 Rankers</h6>
+          <small class="text-muted">Authorized institutional merit summary for department filing</small>
+        </div>
+        <span class="badge bg-warning bg-opacity-10 text-warning font-monospace">TOP 5</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr class="font-monospace small text-muted">
+              <th>Rank</th>
+              <th>Student</th>
+              <th>Div</th>
+              <th>Composite</th>
+              <th>SGPA</th>
+            </tr>
+          </thead>
+          <tbody id="raToppersBody">
+            <tr><td colspan="5" class="text-center text-muted py-3">Loading toppers...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>Academic / Attendance Attention Roster</h6>
+          <small class="text-muted">Students below 55% composite or &lt;75% attendance requiring action</small>
+        </div>
+        <span class="badge bg-danger bg-opacity-10 text-danger font-monospace" id="raAttentionBadge">0</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr class="font-monospace small text-muted">
+              <th>Student</th>
+              <th>Div</th>
+              <th>Score</th>
+              <th>Attendance</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="raAttentionBody">
+            <tr><td colspan="5" class="text-center text-muted py-3">Loading attention roster...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let gradeChartInstance = null;
+let latestAnalysisData = null;
+
+function formatDeltaBadge(val, suffix = '') {
+  const num = Number(val || 0);
+  if (num > 0) return `<span class="badge bg-success bg-opacity-10 text-success">+${num}${suffix} vs prev</span>`;
+  if (num < 0) return `<span class="badge bg-danger bg-opacity-10 text-danger">${num}${suffix} vs prev</span>`;
+  return `<span class="badge bg-secondary bg-opacity-10 text-secondary">0${suffix} vs prev</span>`;
+}
+
+async function loadResultAnalysis() {
+  try {
+    const res = await apiFetch('/api/analytics/result-analysis');
+    latestAnalysisData = res;
+    const ov = res.overview || {};
+
+    document.getElementById('raCohortCountBadge').textContent = `${ov.total_students || 0} STUDENTS ANALYZED`;
+    document.getElementById('raPassPct').textContent = `${ov.pass_pct ?? 0}%`;
+    document.getElementById('raDeltaPass').innerHTML = formatDeltaBadge(ov.delta_pass_pct, '%');
+    document.getElementById('raPrevPass').textContent = `Previous batch: ${ov.prev_pass_pct ?? 0}% pass`;
+
+    document.getElementById('raDistinctionPct').textContent = `${ov.distinction_pct ?? 0}%`;
+    document.getElementById('raMeanSgpa').textContent = Number(ov.mean_sgpa || 0).toFixed(2);
+    document.getElementById('raDeltaSgpa').innerHTML = formatDeltaBadge(ov.delta_sgpa, '');
+    document.getElementById('raPrevSgpa').textContent = `Previous batch: ${Number(ov.prev_sgpa || 0).toFixed(2)} SGPA`;
+
+    document.getElementById('raEligiblePct').textContent = `${ov.eligible_pct ?? 0}%`;
+    document.getElementById('raShortageSub').textContent = `${ov.shortage_count || 0} student(s) with attendance shortage`;
+
+    const passDeltaStr = (ov.delta_pass_pct || 0) >= 0 ? `up ${ov.delta_pass_pct}%` : `down ${Math.abs(ov.delta_pass_pct)}%`;
+    const sgpaDeltaStr = (ov.delta_sgpa || 0) >= 0 ? `up ${ov.delta_sgpa} SGPA` : `down ${Math.abs(ov.delta_sgpa)} SGPA`;
+    document.getElementById('raBatchComparisonText').textContent =
+      `Current batch of ${ov.total_students} students is ${passDeltaStr} in pass rate and ${sgpaDeltaStr} vs previous batch (${ov.prev_pass_pct}% pass, ${ov.prev_sgpa} SGPA).`;
+
+    // Grade Chart
+    const gradeEntries = Object.entries(res.grades || {});
+    const ctx = document.getElementById('gradeDistributionChart').getContext('2d');
+    if (gradeChartInstance) gradeChartInstance.destroy();
+    gradeChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: gradeEntries.map(([label]) => label),
+        datasets: [{
+          label: 'Students',
+          data: gradeEntries.map(([, cnt]) => cnt),
+          backgroundColor: ['#059669', '#0d9488', '#2563eb', '#4f46e5', '#d97706', '#ea580c', '#dc2626'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(15, 23, 42, 0.06)' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // Division Table
+    const divRows = res.divisions || [];
+    document.getElementById('raDivisionBody').innerHTML = divRows.length
+      ? divRows.map(d => `
+          <tr>
+            <td class="fw-bold font-monospace">Division ${escapeHtml(d.division)}</td>
+            <td class="font-monospace">${d.count}</td>
+            <td class="font-monospace">${d.mean_score}%</td>
+            <td class="font-monospace fw-bold text-primary">${Number(d.mean_sgpa).toFixed(2)}</td>
+            <td class="font-monospace text-success">${d.pass_pct}%</td>
+            <td class="font-monospace">${d.eligible_pct}%</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="6" class="text-center text-muted py-3">No division data available.</td></tr>';
+
+    // Course Table
+    const courseRows = res.courses || [];
+    document.getElementById('raCourseBody').innerHTML = courseRows.length
+      ? courseRows.map(c => `
+          <tr>
+            <td>
+              <span class="badge bg-primary bg-opacity-10 text-primary font-monospace me-2">${escapeHtml(c.code)}</span>
+              <span class="fw-semibold">${escapeHtml(c.name)}</span>
+            </td>
+            <td class="font-monospace fw-bold text-success">${c.highest}</td>
+            <td class="font-monospace fw-bold">${c.mean}</td>
+            <td class="font-monospace text-muted">${c.lowest}</td>
+            <td class="font-monospace">${c.pass_pct}%</td>
+            <td class="font-monospace text-primary">${c.distinction_pct}%</td>
+            <td class="font-monospace ${c.fail_count > 0 ? 'text-danger fw-bold' : 'text-success'}">${c.fail_count}</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="7" class="text-center text-muted py-3">No course metrics found.</td></tr>';
+
+    // Toppers
+    const toppers = res.toppers || [];
+    document.getElementById('raToppersBody').innerHTML = toppers.length
+      ? toppers.map(t => `
+          <tr style="cursor:pointer;" onclick="window.location='/student-profile?prn=${encodeURIComponent(t.prn)}'">
+            <td class="font-monospace fw-bold text-primary">#${t.rank}</td>
+            <td>
+              <div class="fw-semibold">${escapeHtml(t.name)}</div>
+              <div class="small text-muted font-monospace">${escapeHtml(t.prn)}</div>
+            </td>
+            <td class="font-monospace">Div ${escapeHtml(t.division)}</td>
+            <td class="font-monospace">${t.composite_score}%</td>
+            <td class="font-monospace fw-bold text-success">${Number(t.sgpa).toFixed(2)}</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="5" class="text-center text-muted py-3">No topper records.</td></tr>';
+
+    // Attention List
+    const attn = res.attention_list || [];
+    document.getElementById('raAttentionBadge').textContent = attn.length;
+    document.getElementById('raAttentionBody').innerHTML = attn.length
+      ? attn.map(a => `
+          <tr style="cursor:pointer;" onclick="window.location='/student-profile?prn=${encodeURIComponent(a.prn)}'">
+            <td>
+              <div class="fw-semibold">${escapeHtml(a.name)}</div>
+              <div class="small text-muted font-monospace">${escapeHtml(a.prn)}</div>
+            </td>
+            <td class="font-monospace">Div ${escapeHtml(a.division)}</td>
+            <td class="font-monospace">${a.composite_score}%</td>
+            <td class="font-monospace">${a.attendance}%</td>
+            <td><span class="badge bg-danger bg-opacity-10 text-danger font-monospace">${escapeHtml(a.eligibility)}</span></td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="5" class="text-center text-success py-3">All students clear marks &amp; attendance thresholds.</td></tr>';
+  } catch (err) {
+    showToast('Error loading result analysis: ' + err.message, 'danger');
+  }
+}
+
+document.getElementById('exportReportCsvBtn').addEventListener('click', () => {
+  if (!latestAnalysisData) {
+    showToast('Report data is still loading.', 'warning');
+    return;
+  }
+  const ov = latestAnalysisData.overview || {};
+  const lines = [
+    ['Section', 'Metric / Name', 'Value 1', 'Value 2', 'Value 3', 'Value 4'].join(','),
+    ['Overview', 'Total Students', ov.total_students, '', '', ''].join(','),
+    ['Overview', 'Pass %', ov.pass_pct, 'Prev Batch', ov.prev_pass_pct, 'Delta ' + ov.delta_pass_pct].join(','),
+    ['Overview', 'Distinction %', ov.distinction_pct, 'Mean SGPA', ov.mean_sgpa, 'Eligible % ' + ov.eligible_pct].join(','),
+    [],
+    ['Grade', 'Count'].join(',')
+  ];
+  Object.entries(latestAnalysisData.grades || {}).forEach(([g, c]) => lines.push([`"${g}"`, c].join(',')));
+  lines.push([], ['Course', 'Highest', 'Mean', 'Lowest', 'Pass %', 'Distinction %', 'Failures'].join(','));
+  (latestAnalysisData.courses || []).forEach(c => {
+    lines.push([c.code, c.highest, c.mean, c.lowest, c.pass_pct, c.distinction_pct, c.fail_count].join(','));
+  });
+  lines.push([], ['Division', 'Students', 'Mean %', 'Mean SGPA', 'Pass %', 'Eligible %'].join(','));
+  (latestAnalysisData.divisions || []).forEach(d => {
+    lines.push([d.division, d.count, d.mean_score, d.mean_sgpa, d.pass_pct, d.eligible_pct].join(','));
+  });
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'AcadPulse_Result_Analysis_Report.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Result Analysis CSV exported.', 'success');
+});
+
+document.addEventListener('DOMContentLoaded', loadResultAnalysis);
+window.addEventListener('acadpulse:synced', loadResultAnalysis);
+</script>
+{% endblock %}

@@ -1,79 +1,210 @@
 {% extends "base.html" %}
-{% block title %}Assessments Console | AcadPulse{% endblock %}
+{% block title %}Assessments, CSV Import &amp; Attendance | AcadPulse{% endblock %}
 
 {% block content %}
-<!-- Apple Glass Heading -->
+<!-- Header -->
 <div class="apple-glass-heading glass-hover p-4 mb-4 reveal-on-scroll">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
     <div>
       <div class="d-flex align-items-center gap-2 mb-1">
-        <span class="badge px-3 py-1 font-monospace" style="background: rgba(13, 148, 136, 0.10); color: #0f766e; border: 1px solid rgba(16, 185, 129, 0.4);">
-          <i class="bi bi-pencil-square me-1"></i> MARKS TELEMETRY
-        </span>
-        <span class="small font-monospace text-muted">CONTINUOUS ASSESSMENT GRADEBOOK</span>
+        <span class="telemetry-badge-sharp"><i class="bi bi-pencil-square me-1"></i> GRADEBOOK &amp; ATTENDANCE</span>
+        <span class="small font-monospace text-muted">BULK CSV VALIDATION &bull; 75% ELIGIBILITY &bull; AUDIT TRAIL</span>
       </div>
-      <h2 class="fw-bold mb-1 text-white">Assessment Marks Entry Console</h2>
-      <p class="mb-0 small text-muted">Record and update continuous assessment marks across MSE (30), ESE (50), Lab (20), and Project (20).</p>
+      <h2 class="fw-bold mb-1">Assessments, Attendance &amp; Audit Console</h2>
+      <p class="mb-0 small text-muted">Update marks manually or via CSV validation preview, manage 75% exam eligibility &amp; condonations, and inspect every recorded edit.</p>
     </div>
     <div class="d-flex gap-2">
-      <button class="btn btn-outline-light btn-sm" id="resetEditsBtn" title="Reset locally saved edits back to default cohort">
+      <button class="btn btn-outline-light btn-sm" id="resetEditsBtn">
         <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Edits
       </button>
-      <button class="btn btn-primary btn-sm" id="batchSaveBtn">
+      <button class="btn btn-primary btn-sm" id="batchSaveBtn" data-role-staff>
         <i class="bi bi-floppy2-fill me-1"></i> Commit All Marks
       </button>
     </div>
   </div>
 </div>
 
-<!-- Assessment Filter Card -->
-<div class="card p-3 mb-4 glass-hover reveal-on-scroll delay-1">
-  <div class="row g-3 align-items-center">
-    <div class="col-md-4">
-      <label class="form-label small fw-bold text-muted font-monospace mb-1">Target Course</label>
-      <select id="courseSelect" class="form-select form-select-sm font-monospace">
-        <option value="DS">CS201 - Data Structures</option>
-        <option value="COA">CS202 - Computer Organization &amp; Arch</option>
-        <option value="DM">CS203 - Discrete Mathematics</option>
-      </select>
+<!-- Role Notice for Student View -->
+<div class="alert alert-warning d-none" id="staffOnlyNotice">
+  <i class="bi bi-lock-fill me-2"></i> Viewing in <strong>Student</strong> mode (read-only). Switch to <strong>Faculty</strong> or <strong>HOD / Admin</strong> in the top bar to edit marks or attendance.
+</div>
+
+<!-- Sub-Navigation Pills -->
+<ul class="nav nav-pills mb-4 gap-2 flex-wrap" id="gradebookTabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabMarks" type="button"><i class="bi bi-table me-1"></i> Marks Entry</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabCsv" type="button"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Bulk CSV Import</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAttendance" type="button"><i class="bi bi-calendar2-check me-1"></i> Attendance &amp; Eligibility</button></li>
+  <li class="nav-item"><button class="nav-link" id="openAuditTabBtn" data-bs-toggle="pill" data-bs-target="#tabAudit" type="button"><i class="bi bi-clock-history me-1"></i> Audit Trail</button></li>
+</ul>
+
+<div class="tab-content">
+  <!-- SUBTAB 1: MARKS ENTRY -->
+  <div class="tab-pane fade show active" id="tabMarks">
+    <div class="card p-3 mb-4">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-4">
+          <label class="form-label small fw-bold text-muted font-monospace mb-1">Target Course</label>
+          <select id="courseSelect" class="form-select form-select-sm font-monospace">
+            <option value="DS">CS201 - Data Structures</option>
+            <option value="COA">CS202 - Computer Organization &amp; Arch</option>
+            <option value="DM">CS203 - Discrete Mathematics</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-bold text-muted font-monospace mb-1">Filter Division</label>
+          <select id="divSelect" class="form-select form-select-sm font-monospace">
+            <option value="ALL">All Divisions</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <div class="small p-2 rounded text-muted font-monospace bg-light border">
+            <i class="bi bi-info-circle-fill text-info me-1"></i>
+            Caps: <strong>MSE(30)</strong>, <strong>ESE(50)</strong>, <strong>LAB(20)</strong>, <strong>PROJ(20)</strong>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="col-md-4">
-      <label class="form-label small fw-bold text-muted font-monospace mb-1">Filter Division</label>
-      <select id="divSelect" class="form-select form-select-sm font-monospace">
-        <option value="ALL">All Divisions</option>
-        <option value="A">Division A</option>
-        <option value="B">Division B</option>
-      </select>
-    </div>
-    <div class="col-md-4">
-      <div class="small p-2 rounded text-muted font-monospace" style="background: #f8fafc; border: 1px solid #e2e8f0;">
-        <i class="bi bi-info-circle-fill text-info me-1"></i>
-        Max Caps: <strong class="text-white">MSE(30)</strong>, <strong class="text-white">ESE(50)</strong>, <strong class="text-white">LAB(20)</strong>, <strong class="text-white">PROJ(20)</strong>
+
+    <div class="card p-0">
+      <div class="cockpit-scroll" style="max-height: 520px;">
+        <table class="table table-hover align-middle mb-0" id="marksTable">
+          <thead>
+            <tr>
+              <th>PRN</th>
+              <th>Roll</th>
+              <th>Student Name</th>
+              <th style="width:125px;">MSE (30)</th>
+              <th style="width:125px;">ESE (50)</th>
+              <th style="width:125px;">Lab (20)</th>
+              <th style="width:125px;">Project (20)</th>
+              <th class="text-end" data-role-staff>Save</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="8" class="text-center py-4 text-muted">Loading gradebook...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
-</div>
 
-<!-- Scrollable Cockpit Marks Table -->
-<div class="card p-0 glass-hover reveal-on-scroll delay-2">
-  <div class="cockpit-scroll" style="max-height: 520px;">
-    <table class="table table-hover align-middle mb-0" id="marksTable">
-      <thead>
-        <tr>
-          <th>PRN</th>
-          <th>Roll No</th>
-          <th>Cadet Name</th>
-          <th style="width: 140px;">MSE (30)</th>
-          <th style="width: 140px;">ESE (50)</th>
-          <th style="width: 140px;">Lab (20)</th>
-          <th style="width: 140px;">Project (20)</th>
-          <th class="text-end">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td colspan="8" class="text-center py-4 text-muted">Loading cadet gradebook...</td></tr>
-      </tbody>
-    </table>
+  <!-- SUBTAB 2: BULK CSV IMPORT WITH VALIDATION PREVIEW -->
+  <div class="tab-pane fade" id="tabCsv">
+    <div class="card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h6 class="fw-bold mb-0"><i class="bi bi-upload me-2 text-info"></i>Bulk CSV Marks Import &amp; Validation</h6>
+          <div class="small text-muted">Format: <code>PRN,Subject,MSE,ESE,LAB,PROJ</code> (validated via O(1) PRN lookup and mark bounds before commit).</div>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-light btn-sm" id="loadSampleCsvBtn">Load Sample CSV</button>
+          <label class="btn btn-outline-primary btn-sm mb-0" style="cursor:pointer;">
+            <i class="bi bi-folder2-open me-1"></i> Upload .csv
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden>
+          </label>
+        </div>
+      </div>
+
+      <textarea id="csvTextarea" rows="6" class="form-control font-monospace small mb-3" placeholder="PRN,Subject,MSE,ESE,LAB,PROJ&#10;1251070042,DS,26,44,18,18"></textarea>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary btn-sm" id="validateCsvBtn">
+          <i class="bi bi-check2-circle me-1"></i> Validate CSV Preview
+        </button>
+        <button class="btn btn-success btn-sm d-none" id="commitCsvBtn" data-role-staff>
+          <i class="bi bi-cloud-upload me-1"></i> Commit Valid Rows
+        </button>
+      </div>
+    </div>
+
+    <div id="csvPreviewCard" class="card p-4 d-none">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Validation Preview</h6>
+        <div class="small font-monospace" id="csvPreviewCounts">–</div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" id="csvPreviewTable">
+          <thead>
+            <tr>
+              <th>Line</th>
+              <th>Status</th>
+              <th>PRN &amp; Student</th>
+              <th>Subject</th>
+              <th>Marks (MSE / ESE / LAB / PROJ)</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBTAB 3: ATTENDANCE & EXAM ELIGIBILITY -->
+  <div class="tab-pane fade" id="tabAttendance">
+    <div class="card p-3 mb-4">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-4">
+          <select id="attFilter" class="form-select form-select-sm font-monospace">
+            <option value="ALL">All Students (75)</option>
+            <option value="SHORTAGE">Attendance Shortage (&lt; 75%)</option>
+            <option value="ELIGIBLE">Eligible (&gt;= 75% or Condoned)</option>
+          </select>
+        </div>
+        <div class="col-md-8 text-md-end small text-muted">
+          Students below <strong>75%</strong> are marked <strong>Ineligible</strong> for End-Semester Exam unless granted formal Condonation.
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-0">
+      <div class="cockpit-scroll" style="max-height: 520px;">
+        <table class="table table-hover align-middle mb-0" id="attendanceTable">
+          <thead>
+            <tr>
+              <th>PRN</th>
+              <th>Student Name</th>
+              <th>Div / Batch</th>
+              <th style="width:140px;">Attendance %</th>
+              <th>Exam Eligibility</th>
+              <th class="text-end" data-role-staff>Update / Condone</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="6" class="text-center py-4 text-muted">Loading attendance roster...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBTAB 4: AUDIT TRAIL LOG -->
+  <div class="tab-pane fade" id="tabAudit">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-info"></i>Gradebook &amp; Attendance Audit Trail</h6>
+          <div class="small text-muted">Chronological record of recent edits (most recent first).</div>
+        </div>
+        <button class="btn btn-outline-light btn-sm" id="refreshAuditBtn"><i class="bi bi-arrow-clockwise me-1"></i> Refresh</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" id="auditTable">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Actor Role</th>
+              <th>Student / PRN</th>
+              <th>Area</th>
+              <th>Change Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="5" class="text-center py-4 text-muted">Loading audit records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}
@@ -81,61 +212,58 @@
 {% block scripts %}
 <script>
 let currentStudents = [];
+let validatedCsvRows = [];
 
-async function loadMarks() {
+async function loadAllData() {
   const res = await apiFetch('/api/students/list');
   if (res.status === 'success') {
     currentStudents = res.data;
     renderMarksTable();
+    renderAttendanceTable();
   }
+  loadAuditLogs();
+}
+
+function clampMark(val, maxCap) {
+  const num = parseFloat(val);
+  if (Number.isNaN(num) || num < 0) return 0;
+  return Math.round(Math.min(maxCap, num) * 10) / 10;
 }
 
 function renderMarksTable() {
   const course = document.getElementById('courseSelect').value;
-  const div = document.getElementById('divSelect').value;
+  const div = document.getElementById('divSelect').value || 'ALL';
   const tbody = document.querySelector('#marksTable tbody');
+  const isStaff = AcadPulseAuth.isStaff();
+  document.getElementById('staffOnlyNotice').classList.toggle('d-none', isStaff);
 
-  const filtered = currentStudents.filter(s => div === 'ALL' || s.division === div);
-
-  if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">No cadets found.</td></tr>';
+  const filtered = currentStudents.filter(s => div === 'ALL' || String(s.division) === String(div));
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">No students found.</td></tr>';
     return;
   }
 
   tbody.innerHTML = filtered.map(s => {
     const m = (s.marks && s.marks[course]) || { mse: 0, ese: 0, lab: 0, proj: 0 };
-    const mseVal = Math.round((Number(m.mse) || 0) * 10) / 10;
-    const eseVal = Math.round((Number(m.ese) || 0) * 10) / 10;
-    const labVal = Math.round((Number(m.lab) || 0) * 10) / 10;
-    const projVal = Math.round((Number(m.proj) || 0) * 10) / 10;
+    const mse = Math.round((Number(m.mse) || 0) * 10) / 10;
+    const ese = Math.round((Number(m.ese) || 0) * 10) / 10;
+    const lab = Math.round((Number(m.lab) || 0) * 10) / 10;
+    const proj = Math.round((Number(m.proj) || 0) * 10) / 10;
+    const dis = isStaff ? '' : 'disabled';
     return `
       <tr data-prn="${s.prn}">
         <td><code class="font-monospace text-info">${s.prn}</code></td>
-        <td><strong class="text-white">${s.roll_no || '–'}</strong></td>
+        <td><strong>${s.roll_no || '–'}</strong></td>
         <td>
-          <div class="fw-bold text-white"><a href="/student-profile?prn=${s.prn}" class="text-decoration-none text-dark">${s.name}</a></div>
+          <div class="fw-bold"><a href="/student-profile?prn=${encodeURIComponent(s.prn)}" class="text-decoration-none text-dark">${s.name}</a></div>
           <div class="small text-muted font-monospace">Div ${s.division} &bull; ${s.batch || 'A1'}</div>
         </td>
-        <td>
-          <input type="number" step="0.1" min="0" max="30" class="form-control form-control-sm font-monospace text-center marks-input"
-                 data-prn="${s.prn}" data-field="mse" value="${mseVal}">
-        </td>
-        <td>
-          <input type="number" step="0.1" min="0" max="50" class="form-control form-control-sm font-monospace text-center marks-input"
-                 data-prn="${s.prn}" data-field="ese" value="${eseVal}">
-        </td>
-        <td>
-          <input type="number" step="0.1" min="0" max="20" class="form-control form-control-sm font-monospace text-center marks-input"
-                 data-prn="${s.prn}" data-field="lab" value="${labVal}">
-        </td>
-        <td>
-          <input type="number" step="0.1" min="0" max="20" class="form-control form-control-sm font-monospace text-center marks-input"
-                 data-prn="${s.prn}" data-field="proj" value="${projVal}">
-        </td>
-        <td class="text-end">
-          <button class="btn btn-sm btn-outline-primary save-single-btn" data-prn="${s.prn}">
-            <i class="bi bi-check-lg"></i> Save
-          </button>
+        <td><input type="number" step="0.1" min="0" max="30" ${dis} class="form-control form-control-sm font-monospace text-center" data-field="mse" value="${mse}"></td>
+        <td><input type="number" step="0.1" min="0" max="50" ${dis} class="form-control form-control-sm font-monospace text-center" data-field="ese" value="${ese}"></td>
+        <td><input type="number" step="0.1" min="0" max="20" ${dis} class="form-control form-control-sm font-monospace text-center" data-field="lab" value="${lab}"></td>
+        <td><input type="number" step="0.1" min="0" max="20" ${dis} class="form-control form-control-sm font-monospace text-center" data-field="proj" value="${proj}"></td>
+        <td class="text-end ${isStaff ? '' : 'd-none'}">
+          <button class="btn btn-sm btn-outline-primary save-single-btn" data-prn="${s.prn}"><i class="bi bi-check-lg"></i> Save</button>
         </td>
       </tr>
     `;
@@ -146,15 +274,10 @@ function renderMarksTable() {
   });
 }
 
-function clampMark(val, maxCap) {
-  const num = parseFloat(val);
-  if (Number.isNaN(num) || num < 0) return 0;
-  return Math.round(Math.min(maxCap, num) * 10) / 10;
-}
-
 async function saveSingleStudent(prn) {
+  if (!AcadPulseAuth.isStaff()) return showToast('Faculty or Admin role required to save marks.', 'danger');
   const course = document.getElementById('courseSelect').value;
-  const row = document.querySelector(`tr[data-prn="${prn}"]`);
+  const row = document.querySelector(`#marksTable tr[data-prn="${prn}"]`);
   const mse = clampMark(row.querySelector('[data-field="mse"]').value, 30);
   const ese = clampMark(row.querySelector('[data-field="ese"]').value, 50);
   const lab = clampMark(row.querySelector('[data-field="lab"]').value, 20);
@@ -165,35 +288,27 @@ async function saveSingleStudent(prn) {
   row.querySelector('[data-field="lab"]').value = lab;
   row.querySelector('[data-field="proj"]').value = proj;
 
-  const payload = {
-    marks: {
-      [course]: { mse, ese, lab, proj }
-    }
-  };
-
-  // Update in-memory list & shared browser store immediately
+  const payload = { marks: { [course]: { mse, ese, lab, proj } } };
   const st = currentStudents.find(s => String(s.prn) === String(prn));
   if (st) {
     st.marks = st.marks || {};
     st.marks[course] = { mse, ese, lab, proj };
   }
-  if (typeof AcadPulseStore !== 'undefined') {
-    AcadPulseStore.recordUpdate(prn, payload);
-  }
-
-  const res = await apiFetch(`/api/students/update/${prn}`, {
-    method: 'POST',
-    body: JSON.stringify(payload)
+  AcadPulseStore.recordUpdate(prn, payload, {
+    name: st ? st.name : prn,
+    target: `${course} Marks`,
+    detail: `MSE:${mse}, ESE:${ese}, LAB:${lab}, PROJ:${proj}`
   });
 
+  const res = await apiFetch(`/api/students/update/${prn}`, { method: 'POST', body: JSON.stringify(payload) });
   if (res.status === 'success') {
-    showToast(`Marks for PRN ${prn} saved & synced across all tabs`, 'success');
-  } else {
-    showToast(res.message, 'danger');
+    showToast(`Saved ${course} marks for ${st ? st.name : prn}`, 'success');
+    loadAuditLogs();
   }
 }
 
 document.getElementById('batchSaveBtn').addEventListener('click', async () => {
+  if (!AcadPulseAuth.isStaff()) return showToast('Faculty or Admin role required.', 'danger');
   const rows = document.querySelectorAll('#marksTable tbody tr[data-prn]');
   const course = document.getElementById('courseSelect').value;
   const updates = [];
@@ -204,47 +319,206 @@ document.getElementById('batchSaveBtn').addEventListener('click', async () => {
     const ese = clampMark(row.querySelector('[data-field="ese"]').value, 50);
     const lab = clampMark(row.querySelector('[data-field="lab"]').value, 20);
     const proj = clampMark(row.querySelector('[data-field="proj"]').value, 20);
-
     const st = currentStudents.find(s => String(s.prn) === String(prn));
     if (st) {
       st.marks = st.marks || {};
       st.marks[course] = { mse, ese, lab, proj };
     }
-
     updates.push({ prn, marks: { [course]: { mse, ese, lab, proj } } });
   }
 
-  if (typeof AcadPulseStore !== 'undefined') {
-    AcadPulseStore.recordBatchUpdate(updates);
-  }
-
-  const res = await apiFetch('/api/students/batch-update', {
-    method: 'POST',
-    body: JSON.stringify({ updates })
-  });
-
+  AcadPulseStore.recordBatchUpdate(updates, `${course} Bulk Commit`);
+  const res = await apiFetch('/api/students/batch-update', { method: 'POST', body: JSON.stringify({ updates }) });
   if (res.status === 'success') {
-    showToast('All student marks committed & synced across all tabs!', 'success');
-    loadMarks();
-  } else {
-    showToast(res.message, 'danger');
+    showToast(`Committed ${updates.length} student records across all tabs!`, 'success');
+    loadAllData();
   }
 });
 
-document.getElementById('resetEditsBtn').addEventListener('click', () => {
-  if (typeof AcadPulseStore !== 'undefined') {
-    AcadPulseStore.clearAll();
+// Bulk CSV Validation & Commit
+document.getElementById('loadSampleCsvBtn').addEventListener('click', () => {
+  document.getElementById('csvTextarea').value =
+    'PRN,Subject,MSE,ESE,LAB,PROJ\n' +
+    '1251070042,DS,25,42,17,18\n' +
+    '1251070039,COA,24,41,16,17\n' +
+    '9999999999,DS,20,30,15,15\n' +
+    '1251070041,DM,35,40,15,15';
+});
+
+document.getElementById('csvFileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => { document.getElementById('csvTextarea').value = ev.target.result; };
+  reader.readAsText(file);
+});
+
+document.getElementById('validateCsvBtn').addEventListener('click', async () => {
+  const csv_text = document.getElementById('csvTextarea').value;
+  const res = await apiFetch('/api/students/validate-csv', { method: 'POST', body: JSON.stringify({ csv_text }) });
+  if (res.status !== 'success') return showToast(res.message || 'CSV error', 'danger');
+
+  validatedCsvRows = res.valid_rows || [];
+  document.getElementById('csvPreviewCard').classList.remove('d-none');
+  document.getElementById('csvPreviewCounts').innerHTML =
+    `<span class="text-success fw-bold">${res.valid_count} Valid</span> &bull; <span class="text-danger fw-bold">${res.error_count} Errors</span>`;
+
+  document.getElementById('commitCsvBtn').classList.toggle('d-none', validatedCsvRows.length === 0 || !AcadPulseAuth.isStaff());
+
+  const tbody = document.querySelector('#csvPreviewTable tbody');
+  const rowsHtml = [
+    ...res.valid_rows.map(r => `
+      <tr>
+        <td class="font-monospace">${r.line}</td>
+        <td><span class="badge bg-success bg-opacity-10 text-success">Valid</span></td>
+        <td><strong>${r.name}</strong> <code class="small text-info">${r.prn}</code></td>
+        <td class="font-monospace">${r.subject}</td>
+        <td class="font-monospace">${r.mse} / ${r.ese} / ${r.lab} / ${r.proj}</td>
+        <td class="text-success small">Ready to import</td>
+      </tr>
+    `),
+    ...res.error_rows.map(e => `
+      <tr>
+        <td class="font-monospace">${e.line}</td>
+        <td><span class="badge bg-danger">Error</span></td>
+        <td colspan="3" class="font-monospace small text-muted">${e.raw}</td>
+        <td class="text-danger small fw-semibold">${e.error}</td>
+      </tr>
+    `)
+  ];
+  tbody.innerHTML = rowsHtml.join('') || '<tr><td colspan="6" class="text-center text-muted py-3">No rows parsed.</td></tr>';
+});
+
+document.getElementById('commitCsvBtn').addEventListener('click', async () => {
+  if (!validatedCsvRows.length) return;
+  const updates = validatedCsvRows.map(r => ({
+    prn: r.prn,
+    marks: { [r.subject]: { mse: r.mse, ese: r.ese, lab: r.lab, proj: r.proj } }
+  }));
+  AcadPulseStore.recordBatchUpdate(updates, 'CSV Bulk Import');
+  const res = await apiFetch('/api/students/batch-update', { method: 'POST', body: JSON.stringify({ updates }) });
+  if (res.status === 'success') {
+    showToast(`Imported ${updates.length} validated CSV rows!`, 'success');
+    document.getElementById('commitCsvBtn').classList.add('d-none');
+    loadAllData();
   }
-  showToast('Cleared browser overrides. Reloading marks from server.', 'info');
-  loadMarks();
+});
+
+// Attendance & Exam Eligibility
+function renderAttendanceTable() {
+  const filter = document.getElementById('attFilter').value;
+  const condonations = AcadPulseStore._read().condonations || {};
+  const isStaff = AcadPulseAuth.isStaff();
+  const tbody = document.querySelector('#attendanceTable tbody');
+
+  const rows = currentStudents.filter(s => {
+    const cond = condonations[String(s.prn)]?.granted;
+    const isShort = Number(s.attendance) < 75 && !cond;
+    if (filter === 'SHORTAGE') return isShort;
+    if (filter === 'ELIGIBLE') return !isShort;
+    return true;
+  });
+
+  tbody.innerHTML = rows.map(s => {
+    const cond = condonations[String(s.prn)] || {};
+    const att = Number(s.attendance) || 0;
+    let statusBadge = '<span class="badge bg-success bg-opacity-10 text-success">Eligible</span>';
+    if (att < 75 && cond.granted) {
+      statusBadge = `<span class="badge bg-info bg-opacity-10 text-info">Condoned (${cond.reason || 'Approved'})</span>`;
+    } else if (att < 75) {
+      statusBadge = '<span class="badge bg-danger">Ineligible (&lt;75%)</span>';
+    }
+
+    return `
+      <tr data-att-prn="${s.prn}">
+        <td><code class="font-monospace text-info">${s.prn}</code></td>
+        <td><div class="fw-bold">${s.name}</div></td>
+        <td><span class="badge bg-primary bg-opacity-10 text-primary">Div ${s.division}</span> <span class="small text-muted">${s.batch || ''}</span></td>
+        <td>
+          <input type="number" step="0.5" min="0" max="100" ${isStaff ? '' : 'disabled'} class="form-control form-control-sm font-monospace text-center att-input" value="${att}">
+        </td>
+        <td>${statusBadge}</td>
+        <td class="text-end ${isStaff ? '' : 'd-none'}">
+          <button class="btn btn-sm btn-outline-primary me-1 save-att-btn" data-prn="${s.prn}">Save %</button>
+          ${att < 75 ? `<button class="btn btn-sm ${cond.granted ? 'btn-outline-danger' : 'btn-outline-light'} condone-btn" data-prn="${s.prn}" data-name="${s.name}">${cond.granted ? 'Revoke' : 'Grant Condonation'}</button>` : ''}
+        </td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="6" class="text-center py-4 text-muted">No matching attendance records.</td></tr>';
+
+  document.querySelectorAll('.save-att-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const prn = btn.dataset.prn;
+      const row = document.querySelector(`tr[data-att-prn="${prn}"]`);
+      const val = Math.min(100, Math.max(0, parseFloat(row.querySelector('.att-input').value) || 0));
+      const st = currentStudents.find(x => String(x.prn) === String(prn));
+      const oldAtt = st ? st.attendance : val;
+      if (st) st.attendance = val;
+      AcadPulseStore.recordUpdate(prn, { attendance: val }, {
+        name: st ? st.name : prn,
+        target: 'Attendance',
+        detail: `${oldAtt}% -> ${val}%`
+      });
+      await apiFetch(`/api/students/update/${prn}`, { method: 'POST', body: JSON.stringify({ attendance: val }) });
+      showToast(`Attendance updated to ${val}%`, 'success');
+      renderAttendanceTable();
+      loadAuditLogs();
+    });
+  });
+
+  document.querySelectorAll('.condone-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const prn = btn.dataset.prn;
+      const name = btn.dataset.name;
+      const cur = (AcadPulseStore._read().condonations[String(prn)] || {}).granted;
+      if (!cur) {
+        const reason = prompt(`Enter condonation reason for ${name} (e.g. Medical Leave):`, 'Medical Documentation Verified');
+        if (!reason) return;
+        AcadPulseStore.recordCondonation(prn, name, true, reason);
+        showToast(`Condonation granted for ${name}`, 'success');
+      } else {
+        AcadPulseStore.recordCondonation(prn, name, false, '');
+        showToast(`Condonation revoked for ${name}`, 'warning');
+      }
+      renderAttendanceTable();
+      loadAuditLogs();
+    });
+  });
+}
+
+// Audit Trail
+async function loadAuditLogs() {
+  const res = await apiFetch('/api/audit-logs');
+  const tbody = document.querySelector('#auditTable tbody');
+  if (res.status !== 'success') return;
+  const logs = res.data || [];
+  tbody.innerHTML = logs.map(l => `
+    <tr>
+      <td class="font-monospace small text-muted">${l.timestamp || '–'}</td>
+      <td><span class="badge bg-info bg-opacity-10 text-info font-monospace">${l.actor || 'Faculty'}</span></td>
+      <td><strong>${l.name}</strong> <code class="small text-muted">${l.prn}</code></td>
+      <td class="small fw-semibold">${l.target}</td>
+      <td class="font-monospace small">${l.detail}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" class="text-center py-4 text-muted">No edits logged in this session yet. Edit a mark or import CSV to see the audit log update in real time.</td></tr>';
+}
+
+document.getElementById('resetEditsBtn').addEventListener('click', () => {
+  AcadPulseStore.clearAll();
+  showToast('Cleared local edits. Reloading defaults.', 'info');
+  loadAllData();
 });
 
 document.getElementById('courseSelect').addEventListener('change', renderMarksTable);
 document.getElementById('divSelect').addEventListener('change', renderMarksTable);
+document.getElementById('attFilter').addEventListener('change', renderAttendanceTable);
+document.getElementById('refreshAuditBtn').addEventListener('click', loadAuditLogs);
+document.getElementById('openAuditTabBtn').addEventListener('click', loadAuditLogs);
+window.addEventListener('acadpulse-role-changed', () => { renderMarksTable(); renderAttendanceTable(); });
 
 document.addEventListener('DOMContentLoaded', async () => {
   await syncDivisionSelects([{ id: 'divSelect', includeAll: true }]);
-  loadMarks();
+  loadAllData();
 });
 </script>
 {% endblock %}

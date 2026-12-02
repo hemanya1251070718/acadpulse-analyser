@@ -11,16 +11,23 @@ api = Blueprint("api", __name__)
 @api.route("/dashboard/summary", methods=["GET"])
 def dashboard_summary():
     students = DataManager.get_all()
-    ranked, algo_meta = DSAService.rank_students(students, subject="ALL")
-    top_at_risk = DSAService.get_top_and_at_risk(students, subject="ALL")
+    condonations = DataManager.get_condonations()
+    cohort, algo_meta = DSAService.build_cohort_unified(students, subject="ALL", condonations=condonations)
 
-    avg_score = round(sum(s["composite_score"] for s in ranked) / len(ranked), 2) if ranked else 0
-    avg_attendance = round(sum(s.get("attendance", 0) for s in students) / len(students), 2) if students else 0
-    total_students = len(students)
+    avg_score = round(sum(s["composite_score"] for s in cohort) / len(cohort), 2) if cohort else 0
+    avg_attendance = round(sum(s.get("attendance", 0) for s in cohort) / len(cohort), 2) if cohort else 0
+    total_students = len(cohort)
+    pass_count = sum(1 for s in cohort if s["composite_score"] >= 40.0)
+    pass_rate = round((pass_count / total_students) * 100.0, 1) if total_students else 0.0
+    at_risk_count = sum(1 for s in cohort if s["risk"] == "At-Risk")
+    shortage_count = sum(1 for s in cohort if s["eligibility"] == "Shortage (<75%)")
 
-    # Score distribution for Chart.js
+    ds_avg = round(sum(s["ds_score"] for s in cohort) / len(cohort), 1) if cohort else 0
+    coa_avg = round(sum(s["coa_score"] for s in cohort) / len(cohort), 1) if cohort else 0
+    dm_avg = round(sum(s["dm_score"] for s in cohort) / len(cohort), 1) if cohort else 0
+
     dist = {"90-100": 0, "75-89": 0, "60-74": 0, "40-59": 0, "Below 40": 0}
-    for s in ranked:
+    for s in cohort:
         sc = s["composite_score"]
         if sc >= 90: dist["90-100"] += 1
         elif sc >= 75: dist["75-89"] += 1
@@ -34,10 +41,13 @@ def dashboard_summary():
             "total_students": total_students,
             "avg_score": avg_score,
             "avg_attendance": avg_attendance,
-            "toppers": top_at_risk["depq_toppers"],
-            "at_risk": top_at_risk["depq_at_risk"],
+            "pass_rate": pass_rate,
+            "at_risk_count": at_risk_count,
+            "shortage_count": shortage_count,
+            "course_averages": {"DS": ds_avg, "COA": coa_avg, "DM": dm_avg},
             "distribution": dist,
-            "recent_ranked": ranked[:6]
+            "recent_audit": DataManager.get_audit_logs()[:5],
+            "divisions": DataManager.get_divisions(),
         }
     })
 
@@ -55,15 +65,25 @@ def student_add():
 @api.route("/students/update/<prn>", methods=["POST", "PUT"])
 def student_update(prn):
     payload = request.get_json() or {}
-    ok, msg = DataManager.update(prn, payload)
+    actor = request.headers.get("X-AcadPulse-Role", "Faculty")
+    ok, msg = DataManager.update(prn, payload, actor=actor)
     return jsonify({"status": "success" if ok else "error", "message": msg})
 
 @api.route("/students/batch-update", methods=["POST"])
 def student_batch_update():
     payload = request.get_json() or {}
     updates = payload.get("updates", [])
-    ok, msg = DataManager.batch_update(updates)
+    actor = request.headers.get("X-AcadPulse-Role", "Faculty")
+    ok, msg = DataManager.batch_update(updates, actor=actor)
     return jsonify({"status": "success" if ok else "error", "message": msg})
+
+@api.route("/students/validate-csv", methods=["POST"])
+def student_validate_csv():
+    payload = request.get_json() or {}
+    csv_text = payload.get("csv_text", "")
+    students = DataManager.get_all()
+    res = DSAService.validate_csv_marks(students, csv_text)
+    return jsonify(res)
 
 @api.route("/students/delete/<prn>", methods=["POST", "DELETE"])
 def student_delete(prn):
@@ -186,13 +206,71 @@ def analytics_what_if():
 def analytics_remedial_radar():
     try:
         threshold = float(request.args.get("threshold", 72))
-        att_min = float(request.args.get("attendance_min", 80))
+        att_min = float(request.args.get("attendance_min", 75))
     except (ValueError, TypeError):
-        threshold, att_min = 72.0, 80.0
+        threshold, att_min = 72.0, 75.0
     division = request.args.get("division", "ALL")
     students = DataManager.get_all()
-    res = DSAService.build_remedial_radar(students, threshold=threshold, division=division, attendance_min=att_min)
+    interventions = DataManager.get_interventions()
+    condonations = DataManager.get_condonations()
+    res = DSAService.build_remedial_radar(
+        students, threshold=threshold, division=division, attendance_min=att_min,
+        interventions=interventions, condonations=condonations
+    )
     return jsonify(res)
+
+@api.route("/cohort", methods=["GET", "POST"])
+def cohort_unified():
+    payload = request.get_json(silent=True) or (request.args.to_dict() if request.method == "GET" else {})
+    subject = payload.get("subject", "ALL")
+    formula = payload.get("formula", "(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)")
+    algorithm = payload.get("algorithm", "heapsort")
+    students = DataManager.get_all()
+    condonations = DataManager.get_condonations()
+    cohort, algo_meta = DSAService.build_cohort_unified(
+        students, subject=subject, formula=formula, algorithm=algorithm, condonations=condonations
+    )
+    return jsonify({
+        "status": "success",
+        "data": {"cohort": cohort, "algorithm": algo_meta, "subject": subject, "formula": formula}
+    })
+
+@api.route("/analytics/result-analysis", methods=["GET"])
+def analytics_result_analysis():
+    students = DataManager.get_all()
+    condonations = DataManager.get_condonations()
+    res = DSAService.build_result_analysis(students, condonations=condonations)
+    return jsonify(res)
+
+@api.route("/audit-logs", methods=["GET"])
+def audit_logs_list():
+    return jsonify({"status": "success", "data": DataManager.get_audit_logs()})
+
+@api.route("/interventions/log", methods=["POST"])
+def log_intervention():
+    payload = request.get_json() or {}
+    prn = payload.get("prn")
+    if not prn:
+        return jsonify({"status": "error", "message": "PRN is required"})
+    updated = DataManager.save_intervention(prn, payload)
+    actor = request.headers.get("X-AcadPulse-Role", "Faculty")
+    if "action" in payload:
+        DataManager.append_audit({
+            "actor": actor,
+            "prn": str(prn),
+            "name": payload.get("student_name", prn),
+            "target": "Mentor Intervention",
+            "detail": payload["action"].get("note", "Logged meeting"),
+        })
+    elif "alert" in payload:
+        DataManager.append_audit({
+            "actor": actor,
+            "prn": str(prn),
+            "name": payload.get("student_name", prn),
+            "target": f"Alert ({payload['alert'].get('channel', 'Email')})",
+            "detail": "Sent early-warning alert",
+        })
+    return jsonify({"status": "success", "data": updated})
 
 @api.route("/divisions/list", methods=["GET"])
 def divisions_list():

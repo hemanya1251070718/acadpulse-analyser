@@ -39,9 +39,13 @@ def landing():
 def dashboard():
     return render_template("dashboard.html")
 
+@app.route("/cohort")
+def cohort_page():
+    return render_template("cohort.html")
+
 @app.route("/students")
 def students_page():
-    return render_template("students.html")
+    return render_template("cohort.html")
 
 @app.route("/assessments")
 def assessments_page():
@@ -49,7 +53,11 @@ def assessments_page():
 
 @app.route("/merit-list")
 def merit_list_page():
-    return render_template("merit_list.html")
+    return render_template("cohort.html")
+
+@app.route("/result-analysis")
+def result_analysis_page():
+    return render_template("result_analysis.html")
 
 @app.route("/student-profile")
 def student_profile_page():

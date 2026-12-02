@@ -745,7 +745,10 @@ class DSAService:
     }
 
     @classmethod
-    def build_remedial_radar(cls, students, threshold=72.0, division="ALL", attendance_min=80.0):
+    def build_remedial_radar(cls, students, threshold=72.0, division="ALL", attendance_min=75.0, interventions=None, condonations=None):
+        interventions = interventions or {}
+        condonations = condonations or {}
+
         all_ds, _ = cls.rank_students(students, subject="DS")
         all_coa, _ = cls.rank_students(students, subject="COA")
         all_dm, _ = cls.rank_students(students, subject="DM")
@@ -758,7 +761,8 @@ class DSAService:
         flagged = []
         course_risk_counts = {"DS": 0, "COA": 0, "DM": 0}
         low_att_count = 0
-        subject_rr = {"DS": 0, "COA": 0, "DM": 0}
+        recovered_count = 0
+        mentor_rr = {"DS": 0, "COA": 0, "DM": 0}
 
         for item in all_overall:
             if division != "ALL" and item["division"] != division:
@@ -769,21 +773,29 @@ class DSAService:
             coa_sc = coa_map[prn]["composite_score"]
             dm_sc = dm_map[prn]["composite_score"]
             att = item["attendance"]
+            is_condoned = bool(condonations.get(str(prn), {}).get("granted", False))
 
             if ds_sc < threshold: course_risk_counts["DS"] += 1
             if coa_sc < threshold: course_risk_counts["COA"] += 1
             if dm_sc < threshold: course_risk_counts["DM"] += 1
-            if att < attendance_min: low_att_count += 1
+            if att < attendance_min and not is_condoned: low_att_count += 1
 
             reasons = []
             if item["composite_score"] < threshold:
-                reasons.append("Low Composite")
+                reasons.append("Low Score")
             if min(ds_sc, coa_sc, dm_sc) < threshold - 5:
                 reasons.append("Subject Slip")
-            if att < attendance_min:
-                reasons.append("Low Attendance")
+            if att < attendance_min and not is_condoned:
+                reasons.append("Attendance Shortage")
 
-            if reasons:
+            # Check if student has logged interventions and recovered
+            inv = interventions.get(str(prn), {"alerts": [], "actions": [], "baseline_score": None})
+            baseline = inv.get("baseline_score")
+            has_recovered = baseline is not None and item["composite_score"] >= threshold and (att >= attendance_min or is_condoned)
+            if has_recovered:
+                recovered_count += 1
+
+            if reasons or baseline is not None:
                 sub_pairs = [("DS", ds_sc, ds_map[prn]), ("COA", coa_sc, coa_map[prn]), ("DM", dm_sc, dm_map[prn])]
                 weak_code, weak_score, weak_rec = min(sub_pairs, key=lambda x: x[1])
 
@@ -797,13 +809,21 @@ class DSAService:
                 needed_ese_pct = max(0.0, (75.0 - comp_pcts["MSE"] * 0.3 - comp_pcts["LAB"] * 0.2) / 0.5)
                 needed_ese_marks = round(min(50.0, (needed_ese_pct / 100.0) * 50.0), 1)
 
-                # Assign one of the 3 faculty teachers for the student's weakest subject
+                # Assign 1 dedicated faculty mentor from the student's weakest subject
                 teachers = cls.FACULTY_MENTORS[weak_code]
-                teacher_pick = teachers[subject_rr[weak_code] % 3]
-                subject_rr[weak_code] += 1
+                teacher_pick = teachers[mentor_rr[weak_code] % len(teachers)]
+                mentor_rr[weak_code] += 1
 
-                urgency_score = round((max(0, threshold - item["composite_score"]) * 1.5) + max(0, attendance_min - att), 1)
-                priority = "Critical" if (item["composite_score"] < 55 or att < 75) else "Moderate"
+                urgency_score = round((max(0, threshold - item["composite_score"]) * 1.5) + (0 if is_condoned else max(0, attendance_min - att)), 1)
+                if has_recovered:
+                    priority = "Recovered"
+                    urgency_score = -1.0
+                elif item["composite_score"] < 55 or (att < 75 and not is_condoned):
+                    priority = "Critical"
+                else:
+                    priority = "Moderate"
+
+                delta_score = round(item["composite_score"] - baseline, 2) if baseline is not None else None
 
                 flagged.append({
                     "prn": prn,
@@ -814,6 +834,7 @@ class DSAService:
                     "overall_score": item["composite_score"],
                     "sgpa": item["sgpa"],
                     "attendance": att,
+                    "condoned": is_condoned,
                     "ds_score": ds_sc,
                     "coa_score": coa_sc,
                     "dm_score": dm_sc,
@@ -822,7 +843,7 @@ class DSAService:
                     "weakest_component": weak_comp,
                     "target_ese_marks": needed_ese_marks,
                     "current_ese_marks": weak_rec["ese"],
-                    "reasons": reasons,
+                    "reasons": reasons if reasons else ["Monitored"],
                     "priority": priority,
                     "urgency": urgency_score,
                     "assigned_teacher": {
@@ -831,57 +852,245 @@ class DSAService:
                         "role": teacher_pick["role"],
                         "subject": weak_code,
                     },
+                    "intervention": {
+                        "alerts": inv.get("alerts", []),
+                        "actions": inv.get("actions", []),
+                        "baseline_score": baseline,
+                        "delta_score": delta_score,
+                        "status": "Recovered" if has_recovered else ("In Progress" if (inv.get("alerts") or inv.get("actions")) else "Pending Action"),
+                    },
                 })
 
         flagged.sort(key=lambda x: (-x["urgency"], x["overall_score"]))
 
-        # Build 3 Faculty Pods per Subject, each assigned 3 lowest-scoring students in that subject
-        faculty_pods = {}
         scoped_students = [r for r in all_overall if division == "ALL" or r["division"] == division]
-        sub_maps = {"DS": ds_map, "COA": coa_map, "DM": dm_map}
-        for code in ("DS", "COA", "DM"):
-            smap = sub_maps[code]
-            sorted_for_sub = sorted(
-                scoped_students,
-                key=lambda r: (smap[r["prn"]]["composite_score"], r["attendance"]),
-            )
-            # Pick top 9 priority students in this subject so each of the 3 teachers has 3 mentees
-            top9 = sorted_for_sub[:9]
-            teachers_list = []
-            for t_idx, t_info in enumerate(cls.FACULTY_MENTORS[code]):
-                mentees = []
-                for m_idx in range(t_idx, len(top9), 3):
-                    if len(mentees) < 3:
-                        st = top9[m_idx]
-                        mentees.append({
-                            "prn": st["prn"],
-                            "name": st["name"],
-                            "division": st["division"],
-                            "subject_score": smap[st["prn"]]["composite_score"],
-                            "overall_score": st["composite_score"],
-                            "attendance": st["attendance"],
-                        })
-                teachers_list.append({
-                    "id": t_info["id"],
-                    "name": t_info["name"],
-                    "role": t_info["role"],
-                    "mentees": mentees,
-                })
-            faculty_pods[code] = teachers_list
-
         total_scoped = len(scoped_students)
-        healthy_pct = round(((total_scoped - len(flagged)) / total_scoped) * 100, 1) if total_scoped else 100.0
+        active_risk_count = sum(1 for f in flagged if f["priority"] != "Recovered")
+        healthy_pct = round(((total_scoped - active_risk_count) / total_scoped) * 100, 1) if total_scoped else 100.0
 
         return {
             "status": "success",
             "summary": {
                 "total_scoped": total_scoped,
-                "flagged_count": len(flagged),
+                "flagged_count": active_risk_count,
                 "critical_count": sum(1 for f in flagged if f["priority"] == "Critical"),
                 "low_attendance_count": low_att_count,
+                "recovered_count": recovered_count,
                 "healthy_pct": healthy_pct,
                 "course_risks": course_risk_counts,
             },
-            "faculty_pods": faculty_pods,
             "flagged_students": flagged,
+        }
+
+    # ------------------------------------------------------------------
+    # Bulk CSV Validation Preview (Powered silently by djb2 Hash Lookup)
+    # ------------------------------------------------------------------
+    @classmethod
+    def validate_csv_marks(cls, students, csv_text):
+        import csv
+        import io
+
+        # Build O(1) djb2 Hash Table of valid student PRNs
+        table_size = 193
+        buckets = [[] for _ in range(table_size)]
+        for s in students:
+            prn = str(s.get("prn", "")).strip()
+            buckets[cls.djb2_hash(prn, table_size)].append(s)
+
+        def lookup_prn(prn):
+            h = cls.djb2_hash(prn, table_size)
+            for s in buckets[h]:
+                if str(s.get("prn", "")).strip() == prn:
+                    return s
+            return None
+
+        valid_rows = []
+        error_rows = []
+        reader = csv.reader(io.StringIO(csv_text.strip()))
+        rows = list(reader)
+        if not rows:
+            return {"status": "error", "message": "CSV is empty", "valid_rows": [], "error_rows": []}
+
+        # Skip header if first column looks non-numeric
+        start_idx = 1 if rows[0] and not rows[0][0].strip().isdigit() else 0
+        for line_no, cols in enumerate(rows[start_idx:], start=start_idx + 1):
+            if not any(c.strip() for c in cols):
+                continue
+            if len(cols) < 6:
+                error_rows.append({"line": line_no, "raw": ",".join(cols), "error": "Expected 6 columns: PRN,Subject,MSE,ESE,LAB,PROJ"})
+                continue
+
+            prn = cols[0].strip()
+            sub = cols[1].strip().upper()
+            st = lookup_prn(prn)
+            if not st:
+                error_rows.append({"line": line_no, "raw": ",".join(cols), "error": f"Unknown PRN '{prn}'"})
+                continue
+            if sub not in ("DS", "COA", "DM"):
+                error_rows.append({"line": line_no, "raw": ",".join(cols), "error": f"Invalid Subject '{sub}' (use DS, COA, or DM)"})
+                continue
+            try:
+                mse = round(float(cols[2]), 1)
+                ese = round(float(cols[3]), 1)
+                lab = round(float(cols[4]), 1)
+                proj = round(float(cols[5]), 1)
+            except ValueError:
+                error_rows.append({"line": line_no, "raw": ",".join(cols), "error": "Non-numeric marks value"})
+                continue
+
+            if not (0 <= mse <= 30 and 0 <= ese <= 50 and 0 <= lab <= 20 and 0 <= proj <= 20):
+                error_rows.append({"line": line_no, "raw": ",".join(cols), "error": "Marks out of bounds: MSE(0-30), ESE(0-50), LAB(0-20), PROJ(0-20)"})
+                continue
+
+            valid_rows.append({
+                "line": line_no,
+                "prn": prn,
+                "name": st.get("name"),
+                "subject": sub,
+                "mse": mse,
+                "ese": ese,
+                "lab": lab,
+                "proj": proj,
+            })
+
+        return {
+            "status": "success",
+            "valid_count": len(valid_rows),
+            "error_count": len(error_rows),
+            "valid_rows": valid_rows,
+            "error_rows": error_rows,
+        }
+
+    # ------------------------------------------------------------------
+    # Unified Cohort Table (Merges Students + Merit List + Attendance Eligibility)
+    # ------------------------------------------------------------------
+    @classmethod
+    def build_cohort_unified(cls, students, subject="ALL", formula="(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)", algorithm="heapsort", condonations=None):
+        condonations = condonations or {}
+        ranked, algo_meta = cls.rank_students(students, subject=subject, formula=formula, algorithm=algorithm)
+        ds_ranked, _ = cls.rank_students(students, subject="DS", formula=formula)
+        coa_ranked, _ = cls.rank_students(students, subject="COA", formula=formula)
+        dm_ranked, _ = cls.rank_students(students, subject="DM", formula=formula)
+
+        ds_map = {r["prn"]: r["composite_score"] for r in ds_ranked}
+        coa_map = {r["prn"]: r["composite_score"] for r in coa_ranked}
+        dm_map = {r["prn"]: r["composite_score"] for r in dm_ranked}
+        raw_map = {str(s.get("prn")): s for s in students}
+
+        for r in ranked:
+            prn = str(r["prn"])
+            raw = raw_map.get(prn, {})
+            r["email"] = raw.get("email", "")
+            r["ds_score"] = ds_map.get(prn, 0.0)
+            r["coa_score"] = coa_map.get(prn, 0.0)
+            r["dm_score"] = dm_map.get(prn, 0.0)
+            att = r.get("attendance", 0.0)
+            cond = condonations.get(prn, {})
+            if att >= 75.0:
+                r["eligibility"] = "Eligible"
+            elif cond.get("granted"):
+                r["eligibility"] = "Condoned"
+                r["condonation_reason"] = cond.get("reason", "")
+            else:
+                r["eligibility"] = "Shortage (<75%)"
+            r["risk"] = "At-Risk" if (r["composite_score"] < 60 or r["eligibility"] == "Shortage (<75%)") else ("Watch" if r["composite_score"] < 72 else "On-Track")
+
+        return ranked, algo_meta
+
+    # ------------------------------------------------------------------
+    # Feature Tab: One-Click Department Result Analysis Report
+    # (Powered silently by 2D Division/Course Aggregation, Frequency Bucket Hashing, Heap Extrema)
+    # ------------------------------------------------------------------
+    @classmethod
+    def build_result_analysis(cls, students, condonations=None):
+        condonations = condonations or {}
+        cohort, _ = cls.build_cohort_unified(students, subject="ALL", condonations=condonations)
+        n = len(cohort)
+        if n == 0:
+            return {"status": "error", "message": "No student data"}
+
+        pass_count = sum(1 for s in cohort if s["composite_score"] >= 40.0)
+        distinction_count = sum(1 for s in cohort if s["composite_score"] >= 75.0)
+        eligible_count = sum(1 for s in cohort if s["eligibility"] in ("Eligible", "Condoned"))
+        mean_sgpa = round(sum(s["sgpa"] for s in cohort) / n, 2)
+        mean_score = round(sum(s["composite_score"] for s in cohort) / n, 2)
+        pass_pct = round((pass_count / n) * 100.0, 1)
+        distinction_pct = round((distinction_count / n) * 100.0, 1)
+        eligible_pct = round((eligible_count / n) * 100.0, 1)
+
+        # Frequency Bucket Hashing for University Grade Bands
+        grades = {"O (90+)": 0, "A+ (80-89)": 0, "A (70-79)": 0, "B+ (60-69)": 0, "B (50-59)": 0, "C (40-49)": 0, "F (<40)": 0}
+        for s in cohort:
+            sc = s["composite_score"]
+            if sc >= 90: grades["O (90+)"] += 1
+            elif sc >= 80: grades["A+ (80-89)"] += 1
+            elif sc >= 70: grades["A (70-79)"] += 1
+            elif sc >= 60: grades["B+ (60-69)"] += 1
+            elif sc >= 50: grades["B (50-59)"] += 1
+            elif sc >= 40: grades["C (40-49)"] += 1
+            else: grades["F (<40)"] += 1
+
+        # Subject-wise stats
+        course_stats = []
+        for code, cname in (("DS", "CS201 - Data Structures"), ("COA", "CS202 - Computer Architecture"), ("DM", "CS203 - Discrete Mathematics")):
+            r_sub, _ = cls.rank_students(students, subject=code)
+            scores = [x["composite_score"] for x in r_sub]
+            sub_pass = sum(1 for sc in scores if sc >= 40.0)
+            sub_dist = sum(1 for sc in scores if sc >= 75.0)
+            course_stats.append({
+                "code": code,
+                "name": cname,
+                "highest": max(scores),
+                "mean": round(sum(scores) / len(scores), 2),
+                "lowest": min(scores),
+                "pass_pct": round((sub_pass / len(scores)) * 100.0, 1),
+                "distinction_pct": round((sub_dist / len(scores)) * 100.0, 1),
+                "fail_count": len(scores) - sub_pass,
+            })
+
+        # Division-wise stats
+        divs = sorted({str(s.get("division", "A")) for s in cohort})
+        division_stats = []
+        for d in divs:
+            d_list = [s for s in cohort if str(s.get("division")) == d]
+            dn = len(d_list)
+            d_pass = sum(1 for s in d_list if s["composite_score"] >= 40.0)
+            d_elig = sum(1 for s in d_list if s["eligibility"] in ("Eligible", "Condoned"))
+            division_stats.append({
+                "division": d,
+                "count": dn,
+                "mean_score": round(sum(s["composite_score"] for s in d_list) / dn, 2),
+                "mean_sgpa": round(sum(s["sgpa"] for s in d_list) / dn, 2),
+                "pass_pct": round((d_pass / dn) * 100.0, 1),
+                "eligible_pct": round((d_elig / dn) * 100.0, 1),
+            })
+
+        # Top 5 & Failure/Shortage lists
+        toppers = cohort[:5]
+        shortage_or_fail = [s for s in cohort if s["composite_score"] < 55.0 or s["eligibility"] == "Shortage (<75%)"]
+
+        # Previous batch baseline for institutional comparison
+        prev_pass_pct = 91.2
+        prev_sgpa = 7.82
+
+        return {
+            "status": "success",
+            "overview": {
+                "total_students": n,
+                "pass_pct": pass_pct,
+                "distinction_pct": distinction_pct,
+                "mean_score": mean_score,
+                "mean_sgpa": mean_sgpa,
+                "eligible_pct": eligible_pct,
+                "shortage_count": n - eligible_count,
+                "delta_pass_pct": round(pass_pct - prev_pass_pct, 1),
+                "delta_sgpa": round(mean_sgpa - prev_sgpa, 2),
+                "prev_pass_pct": prev_pass_pct,
+                "prev_sgpa": prev_sgpa,
+            },
+            "grades": grades,
+            "courses": course_stats,
+            "divisions": division_stats,
+            "toppers": toppers,
+            "attention_list": shortage_or_fail,
         }

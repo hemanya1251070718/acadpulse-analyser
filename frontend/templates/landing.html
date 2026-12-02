@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AcadPulse — Continuous Student Ranking &amp; Academic Analytics</title>
-  <meta name="description" content="Continuous marks tracking, custom formula evaluation, and algorithmic merit rankings for academic cohorts.">
+  <title>AcadPulse — Institutional Academic Analytics &amp; Intervention Portal</title>
+  <meta name="description" content="Continuous marks tracking, attendance eligibility, department result analysis, and closed-loop student interventions.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/landing.css') }}" rel="stylesheet">
 </head>
@@ -20,26 +21,25 @@
       <div class="lp-topbar-meta">
         <span class="lp-topbar-item">
           <span class="lp-status-dot" aria-hidden="true"></span>
-          <span>Live Cohort: <strong id="lpTopbarStudents">75</strong> Students</span>
+          <span>Active Cohort: <strong id="lpTopbarStudents">75</strong> Students</span>
         </span>
         <span class="lp-topbar-item">
           <i class="bi bi-journal-code" aria-hidden="true"></i>
           <span>3 Core Courses (DS, COA, DM)</span>
         </span>
         <span class="lp-topbar-item">
-          <i class="bi bi-cpu" aria-hidden="true"></i>
-          <span>40+ DSA Primitives Active</span>
+          <i class="bi bi-shield-lock" aria-hidden="true"></i>
+          <span>Privacy-Safe Overview • No Public Student Ranks</span>
         </span>
       </div>
       <div class="lp-topbar-links">
         <a href="/student-profile">Report Cards</a>
-        <a href="/remedial-radar">Early Warning</a>
-        <a href="/syllabus-coverage">Syllabus Matrix</a>
+        <a href="/result-analysis">Result Analysis</a>
       </div>
     </div>
   </div>
 
-  <!-- Main Sticky Navbar -->
+  <!-- Main Sticky Navbar (Clean 5 Institutional Tabs) -->
   <header id="lpHeader" class="lp-header">
     <div class="lp-container lp-nav-inner">
       <a href="/" class="lp-brand" aria-label="AcadPulse Home">
@@ -52,20 +52,22 @@
 
       <nav aria-label="Primary Navigation">
         <ul class="lp-nav-links">
-          <li><a href="/" class="active">Home</a></li>
-          <li><a href="/students">Students</a></li>
-          <li><a href="/assessments">Assessments</a></li>
-          <li><a href="/merit-list">Merit List</a></li>
-          <li><a href="/student-profile">Report Card</a></li>
+          <li><a href="/" class="active">Overview</a></li>
+          <li><a href="/cohort">Cohort</a></li>
+          <li><a href="/assessments">Assessments &amp; Attendance</a></li>
           <li><a href="/remedial-radar">Early Warning</a></li>
-          <li><a href="/curriculum-graph">Graph</a></li>
-          <li><a href="/syllabus-coverage">Syllabus</a></li>
+          <li><a href="/result-analysis">Result Analysis</a></li>
+          <li><a href="/student-profile">Report Card</a></li>
         </ul>
       </nav>
 
       <div class="lp-nav-actions">
-        <a href="/merit-list" class="lp-btn lp-btn-primary lp-btn-sm">
-          <span>Launch Engine</span>
+        <button type="button" class="lp-btn lp-btn-outline lp-btn-sm" data-bs-toggle="modal" data-bs-target="#roleLoginModal">
+          <i class="bi bi-person-badge" aria-hidden="true"></i>
+          <span id="navRoleLabel">Faculty</span>
+        </button>
+        <a href="/cohort" class="lp-btn lp-btn-primary lp-btn-sm">
+          <span>Open Cohort</span>
           <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </a>
         <button id="lpMobileOpen" class="lp-mobile-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="lpMobileDrawer">
@@ -75,7 +77,7 @@
     </div>
   </header>
 
-  <!-- Mobile Slide-Over Navigation Drawer -->
+  <!-- Mobile Drawer -->
   <div id="lpMobileDrawer" class="lp-mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
     <div class="lp-mobile-panel">
       <div class="lp-mobile-head">
@@ -91,193 +93,150 @@
         </button>
       </div>
       <ul class="lp-mobile-list">
-        <li><a href="#modules">Modules <i class="bi bi-chevron-right"></i></a></li>
-        <li><a href="#cohort">Live Cohort <i class="bi bi-chevron-right"></i></a></li>
-        <li><a href="#workflow">How It Works <i class="bi bi-chevron-right"></i></a></li>
-        <li><a href="/students">Students Registry <i class="bi bi-arrow-up-right"></i></a></li>
-        <li><a href="/assessments">Assessments Matrix <i class="bi bi-arrow-up-right"></i></a></li>
-        <li><a href="/merit-list">Dynamic Merit List <i class="bi bi-arrow-up-right"></i></a></li>
-        <li><a href="/student-profile">Report Card &amp; Simulator <i class="bi bi-arrow-up-right"></i></a></li>
-        <li><a href="/remedial-radar">Early Warning Radar <i class="bi bi-arrow-up-right"></i></a></li>
-        <li><a href="/curriculum-graph">Curriculum Graph <i class="bi bi-arrow-up-right"></i></a></li>
-        <li><a href="/syllabus-coverage">Syllabus Coverage <i class="bi bi-arrow-up-right"></i></a></li>
+        <li><a href="/">Overview <i class="bi bi-chevron-right"></i></a></li>
+        <li><a href="/cohort">Cohort &amp; Rankings <i class="bi bi-arrow-up-right"></i></a></li>
+        <li><a href="/assessments">Assessments &amp; Attendance <i class="bi bi-arrow-up-right"></i></a></li>
+        <li><a href="/remedial-radar">Early Warning Interventions <i class="bi bi-arrow-up-right"></i></a></li>
+        <li><a href="/result-analysis">Department Result Analysis <i class="bi bi-arrow-up-right"></i></a></li>
+        <li><a href="/student-profile">Student Report Card <i class="bi bi-arrow-up-right"></i></a></li>
       </ul>
-      <a href="/merit-list" class="lp-btn lp-btn-primary">
-        <span>Launch Merit Engine</span>
+      <a href="/cohort" class="lp-btn lp-btn-primary">
+        <span>Open Cohort Console</span>
         <i class="bi bi-arrow-right" aria-hidden="true"></i>
       </a>
     </div>
   </div>
 
   <main id="mainContent">
-    <!-- Split Hero Section -->
+    <!-- Privacy-Safe Faculty & Institutional Hero -->
     <section class="lp-hero">
       <div class="lp-container lp-hero-grid">
         <div>
           <div class="lp-eyebrow">
-            <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>
-            <span>Continuous Assessment &amp; Merit Platform</span>
+            <i class="bi bi-building-check" aria-hidden="true"></i>
+            <span>Academic Operations &amp; Intervention Portal</span>
           </div>
           <h1 class="lp-hero-title">
-            Rank every student with <span>algorithmic</span> precision.
+            Manage marks, eligibility &amp; <span>student success</span> in one place.
           </h1>
           <p class="lp-hero-subtitle">
-            Track continuous MSE, ESE, Lab, and Project scores across Data Structures, Computer Architecture, and Discrete Mathematics—powered by custom sorting, hashing, and priority-queue engines.
+            Import bulk CSV grades, enforce 75% attendance eligibility, trigger closed-loop faculty interventions, and export department result analysis reports in one click.
           </p>
           <div class="lp-hero-cta">
-            <a href="/merit-list" class="lp-btn lp-btn-primary">
-              <span>Open Merit List</span>
+            <a href="/remedial-radar" class="lp-btn lp-btn-primary">
+              <span>View Early Warnings</span>
               <i class="bi bi-arrow-right" aria-hidden="true"></i>
             </a>
-            <a href="/students" class="lp-btn lp-btn-outline">
-              <i class="bi bi-people" aria-hidden="true"></i>
-              <span>Browse 75 Students</span>
+            <a href="/result-analysis" class="lp-btn lp-btn-outline">
+              <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i>
+              <span>Result Analysis Report</span>
             </a>
           </div>
           <div class="lp-hero-trust">
-            <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Custom Formula Evaluator</span>
-            <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Real-Time Cohort Search</span>
-            <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> At-Risk Early Radar</span>
+            <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Bulk CSV Validation</span>
+            <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> 75% Attendance Tracking</span>
+            <span><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Full Edit Audit Trail</span>
           </div>
         </div>
 
-        <!-- Original Live Telemetry Card Visual -->
+        <!-- Privacy-Safe Institutional Operations Card (No Public Student Names!) -->
         <div class="lp-hero-visual">
           <div class="lp-preview-card">
             <div class="lp-preview-head">
-              <span class="lp-preview-title">Live Cohort Telemetry</span>
-              <span class="lp-live-pill">LIVE API SYNC</span>
+              <span class="lp-preview-title">Department Operations Snapshot</span>
+              <span class="lp-live-pill">LIVE AGGREGATE</span>
             </div>
             <div class="lp-metric-pair">
               <div class="lp-metric-box">
-                <div class="lp-metric-label">Enrolled Students</div>
+                <div class="lp-metric-label">Enrolled Cohort</div>
                 <div class="lp-metric-val" id="lpTotalStudents">75</div>
               </div>
               <div class="lp-metric-box">
-                <div class="lp-metric-label">Cohort Average</div>
-                <div class="lp-metric-val" id="lpAvgScore">—</div>
+                <div class="lp-metric-label">Cohort Pass Rate</div>
+                <div class="lp-metric-val" id="lpPassRate">—</div>
+              </div>
+              <div class="lp-metric-box">
+                <div class="lp-metric-label">Flagged At-Risk</div>
+                <div class="lp-metric-val" style="color:#dc2626;" id="lpAtRiskCount">—</div>
+              </div>
+              <div class="lp-metric-box">
+                <div class="lp-metric-label">Attendance &lt;75%</div>
+                <div class="lp-metric-val" style="color:#d97706;" id="lpShortageCount">—</div>
               </div>
             </div>
             <div class="lp-topper-mini">
               <div>
-                <div class="lp-topper-label">Rank #1 Performer</div>
-                <div class="lp-topper-name" id="lpHeroTopperName">Loading cohort...</div>
+                <div class="lp-topper-label">Course Mean Averages</div>
+                <div class="lp-topper-name">DS: <span id="lpAvgDS">—</span> &bull; COA: <span id="lpAvgCOA">—</span> &bull; DM: <span id="lpAvgDM">—</span></div>
               </div>
-              <div class="lp-topper-score" id="lpHeroTopperScore">—</div>
-            </div>
-          </div>
-
-          <div class="lp-floating-badge" aria-hidden="true">
-            <div class="lp-floating-icon">
-              <i class="bi bi-diagram-3-fill"></i>
-            </div>
-            <div>
-              <div style="font-weight:700; color:#0f172a; font-size:0.92rem;">40+ DSA Primitives</div>
-              <div style="font-size:0.78rem; color:#64748b;">Heapsort • Trie • DAG • MST</div>
+              <div class="lp-topper-score" id="lpAvgScore">—</div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Core Platform Modules -->
+    <!-- Core Modules -->
     <section id="modules" class="lp-section">
       <div class="lp-container">
         <div class="lp-section-header lp-reveal">
-          <h2 class="lp-section-title">Everything needed for academic evaluation</h2>
+          <h2 class="lp-section-title">Streamlined 5-Tab Academic Workflow</h2>
           <p class="lp-section-desc">
-            Four dedicated workspaces connected to one unified student dataset and algorithmic engine.
+            Designed around how college faculty, class advisors, and department heads actually work.
           </p>
         </div>
 
         <div class="lp-modules-grid">
           <article class="lp-module-card lp-reveal">
-            <div class="lp-module-icon"><i class="bi bi-person-vcard-fill" aria-hidden="true"></i></div>
-            <h3>Report Card &amp; Simulator</h3>
-            <p>View any student's full 3-course performance vs class average and simulate target SGPA scores.</p>
-            <a href="/student-profile" class="lp-module-link">Open Report Card <i class="bi bi-arrow-right"></i></a>
+            <div class="lp-module-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></div>
+            <h3>Unified Cohort Table</h3>
+            <p>Search, sort, and filter all students with rank, SGPA, attendance eligibility, and risk status in one table.</p>
+            <a href="/cohort" class="lp-module-link">Open Cohort <i class="bi bi-arrow-right"></i></a>
+          </article>
+
+          <article class="lp-module-card lp-reveal">
+            <div class="lp-module-icon"><i class="bi bi-file-earmark-spreadsheet-fill" aria-hidden="true"></i></div>
+            <h3>Assessments &amp; Attendance</h3>
+            <p>Bulk-import CSV marks with instant validation preview, track 75% eligibility, grant condonations, and audit edits.</p>
+            <a href="/assessments" class="lp-module-link">Open Gradebook <i class="bi bi-arrow-right"></i></a>
           </article>
 
           <article class="lp-module-card lp-reveal">
             <div class="lp-module-icon"><i class="bi bi-shield-exclamation" aria-hidden="true"></i></div>
-            <h3>Early Warning Radar</h3>
-            <p>Detect low-attendance or slipping students early, compute ESE recovery targets, and match peer mentors.</p>
+            <h3>Closed-Loop Interventions</h3>
+            <p>Assign 1 dedicated faculty mentor per at-risk student, dispatch Email/WhatsApp alerts, and log meeting outcomes.</p>
             <a href="/remedial-radar" class="lp-module-link">Open Warning Radar <i class="bi bi-arrow-right"></i></a>
           </article>
 
           <article class="lp-module-card lp-reveal">
-            <div class="lp-module-icon"><i class="bi bi-trophy-fill" aria-hidden="true"></i></div>
-            <h3>Dynamic Merit List</h3>
-            <p>Evaluate custom grading weightages and generate instant rank lists and SGPAs across all 75 students.</p>
-            <a href="/merit-list" class="lp-module-link">Generate Rankings <i class="bi bi-arrow-right"></i></a>
-          </article>
-
-          <article class="lp-module-card lp-reveal">
-            <div class="lp-module-icon"><i class="bi bi-pencil-square" aria-hidden="true"></i></div>
-            <h3>Gradebook Matrix</h3>
-            <p>Record and update continuous MSE, ESE, Lab, and Project marks across DS, COA, and Discrete Math.</p>
-            <a href="/assessments" class="lp-module-link">Open Assessments <i class="bi bi-arrow-right"></i></a>
+            <div class="lp-module-icon"><i class="bi bi-file-earmark-bar-graph-fill" aria-hidden="true"></i></div>
+            <h3>Result Analysis Report</h3>
+            <p>Generate one-click department pass %, grade distribution, division breakdowns, and printable PDF/CSV summaries.</p>
+            <a href="/result-analysis" class="lp-module-link">Generate Report <i class="bi bi-arrow-right"></i></a>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Live Cohort Toppers Snapshot -->
-    <section id="cohort" class="lp-section lp-section-alt">
+    <!-- Recent Gradebook & Audit Activity -->
+    <section class="lp-section lp-section-alt">
       <div class="lp-container">
-        <div class="lp-section-header lp-reveal">
-          <h2 class="lp-section-title">Current Top Performers</h2>
-          <p class="lp-section-desc">
-            Calculated from combined average performance across all 3 courses (Data Structures, COA &amp; Discrete Math).
-          </p>
+        <div class="lp-section-header lp-reveal" style="margin-bottom:32px;">
+          <h2 class="lp-section-title">Recent Faculty Activity &amp; Audit Feed</h2>
+          <p class="lp-section-desc">Every marks update, attendance change, and mentor intervention is timestamped for accountability.</p>
         </div>
-
-        <div id="lpToppersGrid" class="lp-toppers-grid lp-reveal">
-          <article class="lp-topper-card">
-            <div class="lp-student-name">Loading live cohort leaders...</div>
-          </article>
+        <div class="lp-preview-card lp-reveal" style="max-width:900px; margin:0 auto;">
+          <div id="lpRecentAuditList">Loading audit feed...</div>
         </div>
       </div>
     </section>
 
-    <!-- 3-Step Workflow -->
-    <section id="workflow" class="lp-section">
-      <div class="lp-container">
-        <div class="lp-section-header lp-reveal">
-          <h2 class="lp-section-title">How AcadPulse processes rankings</h2>
-          <p class="lp-section-desc">
-            Every score update flows through a deterministic three-stage data-structure pipeline.
-          </p>
-        </div>
-
-        <div class="lp-steps-grid">
-          <div class="lp-step-card lp-reveal">
-            <div class="lp-step-num">01</div>
-            <h3>Record Continuous Marks</h3>
-            <p>Faculty update MSE, ESE, Lab, and Project marks across all 75 students and 3 core subjects in one unified gradebook.</p>
-          </div>
-
-          <div class="lp-step-card lp-reveal">
-            <div class="lp-step-num">02</div>
-            <h3>Apply Custom Grading Rules</h3>
-            <p>Switch between theory-heavy, practical-heavy, or custom weightage formulas to normalize marks and compute 10-point SGPA.</p>
-          </div>
-
-          <div class="lp-step-card lp-reveal">
-            <div class="lp-step-num">03</div>
-            <h3>Simulate &amp; Support Early</h3>
-            <p>Explore individual Report Cards with target SGPA simulators and automatically pair at-risk students with peer mentors.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Real Telemetry Band -->
-    <section class="lp-stats-band" aria-label="Platform Statistics">
+    <!-- Telemetry Band -->
+    <section class="lp-stats-band" aria-label="Department Summary">
       <div class="lp-container lp-stats-grid">
         <div>
           <div class="lp-stat-val" id="lpStatStudents">75</div>
-          <div class="lp-stat-lbl">Tracked Students</div>
+          <div class="lp-stat-lbl">Enrolled Students</div>
         </div>
         <div>
           <div class="lp-stat-val" id="lpStatAvgScore">—</div>
@@ -285,79 +244,53 @@
         </div>
         <div>
           <div class="lp-stat-val" id="lpStatAttendance">—</div>
-          <div class="lp-stat-lbl">Average Attendance</div>
+          <div class="lp-stat-lbl">Mean Attendance</div>
         </div>
         <div>
-          <div class="lp-stat-val">40+</div>
-          <div class="lp-stat-lbl">DSA Primitives Implemented</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Curriculum Graph & Syllabus Split -->
-    <section class="lp-section">
-      <div class="lp-container lp-split">
-        <div class="lp-reveal">
-          <div class="lp-eyebrow">
-            <i class="bi bi-diagram-2-fill" aria-hidden="true"></i>
-            <span>Graph &amp; Syllabus Analytics</span>
-          </div>
-          <h2 class="lp-section-title">Visualize prerequisite dependencies &amp; full syllabus coverage</h2>
-          <p class="lp-section-desc">
-            Inspect topological course ordering via Kahn's DAG algorithm and verify every unit in the Data Structures curriculum.
-          </p>
-          <ul class="lp-checklist">
-            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Topological sort for CS201, CS202 &amp; CS203 prerequisites</li>
-            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Kruskal &amp; Prim Minimum Spanning Tree peer-mentoring network</li>
-            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Live unit-by-unit verification matrix across all 6 syllabus units</li>
-          </ul>
-          <div class="lp-hero-cta" style="margin-bottom:0;">
-            <a href="/curriculum-graph" class="lp-btn lp-btn-primary">Explore Curriculum Graph</a>
-            <a href="/syllabus-coverage" class="lp-btn lp-btn-outline">View Syllabus Matrix</a>
-          </div>
-        </div>
-
-        <div class="lp-graph-illustration lp-reveal" aria-hidden="true">
-          <svg viewBox="0 0 420 260" style="width:100%; height:auto; display:block;" fill="none">
-            <rect x="0" y="0" width="420" height="260" rx="14" fill="#ffffff"/>
-            <line x1="90" y1="80" x2="210" y2="60" stroke="#cbd5e1" stroke-width="2.5"/>
-            <line x1="90" y1="80" x2="210" y2="170" stroke="#cbd5e1" stroke-width="2.5"/>
-            <line x1="210" y1="60" x2="330" y2="120" stroke="#0d9488" stroke-width="3"/>
-            <line x1="210" y1="170" x2="330" y2="120" stroke="#0d9488" stroke-width="3"/>
-            <circle cx="90" cy="80" r="28" fill="#0b1f3a"/>
-            <text x="90" y="85" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">DM</text>
-            <circle cx="210" cy="60" r="28" fill="#0d9488"/>
-            <text x="210" y="65" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">DS</text>
-            <circle cx="210" cy="170" r="28" fill="#0f766e"/>
-            <text x="210" y="175" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">COA</text>
-            <circle cx="330" cy="120" r="32" fill="#0b1f3a" stroke="#14b8a6" stroke-width="3"/>
-            <text x="330" y="125" text-anchor="middle" fill="#5eead4" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">MERIT</text>
-          </svg>
-        </div>
-      </div>
-    </section>
-
-    <!-- Bottom CTA Band -->
-    <section class="lp-section lp-section-alt">
-      <div class="lp-container">
-        <div class="lp-cta-box lp-reveal">
-          <h2>Ready to explore the live ranking engine?</h2>
-          <p>
-            Jump straight into the Dynamic Merit List, inspect student records, or test custom assessment formulas in real time.
-          </p>
-          <div class="lp-hero-cta" style="justify-content:center; margin-bottom:0;">
-            <a href="/merit-list" class="lp-btn lp-btn-primary">
-              <span>Launch Merit Engine</span>
-              <i class="bi bi-arrow-right" aria-hidden="true"></i>
-            </a>
-            <a href="/cockpit" class="lp-btn lp-btn-outline">Open Full Cockpit</a>
-          </div>
+          <div class="lp-stat-val" id="lpStatPassRate">—</div>
+          <div class="lp-stat-lbl">Overall Pass Rate</div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Deep Navy Footer -->
+  <!-- Role Login Modal -->
+  <div class="modal fade" id="roleLoginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-shield-lock me-2 text-info"></i>Role-Based Session Switcher</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted mb-3">
+            Select a role to test permission levels across AcadPulse.
+          </p>
+          <div class="d-grid gap-2 mb-3">
+            <button type="button" class="btn btn-primary text-start d-flex justify-content-between align-items-center role-switch-btn" data-role="admin" data-label="HOD / Admin">
+              <span><strong>HOD / Admin</strong> — Full control + custom grading formulas</span>
+              <i class="bi bi-arrow-right"></i>
+            </button>
+            <button type="button" class="btn btn-outline-primary text-start d-flex justify-content-between align-items-center role-switch-btn" data-role="faculty" data-label="Faculty Advisor">
+              <span><strong>Faculty Advisor</strong> — Marks, CSV import, attendance &amp; mentoring</span>
+              <i class="bi bi-arrow-right"></i>
+            </button>
+          </div>
+          <div class="p-3 rounded bg-light border">
+            <label class="form-label small fw-bold mb-1">Student Self-Service View (Report Card Only)</label>
+            <div class="input-group input-group-sm">
+              <input type="text" id="studentRolePrn" class="form-control font-monospace" value="1251070718" placeholder="Enter Student PRN">
+              <button type="button" class="btn btn-outline-secondary role-switch-btn" data-role="student" data-label="Student">
+                Open Report Card
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deep Navy Footer with Architecture Appendix -->
   <footer class="lp-footer">
     <div class="lp-container">
       <div class="lp-footer-grid">
@@ -370,47 +303,47 @@
             <span>AcadPulse</span>
           </a>
           <p style="font-size:0.92rem; margin:0; max-width:300px;">
-            Continuous Student Ranking &amp; Academic Performance Analyser powered by custom Data Structures and Algorithms.
+            Institutional Academic Performance, Attendance Eligibility &amp; Student Intervention Platform.
           </p>
         </div>
 
         <div>
-          <h4>Platform</h4>
+          <h4>Core Platform</h4>
           <ul class="lp-footer-links">
-            <li><a href="/students">Student Registry</a></li>
-            <li><a href="/assessments">Assessment Gradebook</a></li>
-            <li><a href="/merit-list">Dynamic Merit List</a></li>
-            <li><a href="/cockpit">Unified Cockpit</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4>Analytics</h4>
-          <ul class="lp-footer-links">
+            <li><a href="/">Faculty Overview</a></li>
+            <li><a href="/cohort">Cohort &amp; Rankings</a></li>
+            <li><a href="/assessments">Assessments &amp; Attendance</a></li>
             <li><a href="/student-profile">Report Card &amp; Simulator</a></li>
-            <li><a href="/remedial-radar">Early Warning Radar</a></li>
-            <li><a href="/curriculum-graph">Curriculum Graph</a></li>
-            <li><a href="/syllabus-coverage">Syllabus Matrix</a></li>
           </ul>
         </div>
 
         <div>
-          <h4>Live Endpoints</h4>
+          <h4>Workflows</h4>
           <ul class="lp-footer-links">
-            <li><a href="/api/health">System Health</a></li>
-            <li><a href="/api/dashboard/summary">Summary Telemetry</a></li>
-            <li><a href="/api/students/list">Cohort JSON Feed</a></li>
+            <li><a href="/remedial-radar">Early Warning Interventions</a></li>
+            <li><a href="/result-analysis">Department Result Analysis</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Architecture Appendix</h4>
+          <ul class="lp-footer-links">
+            <li><a href="/dsa-workbench">DSA Workbench</a></li>
+            <li><a href="/curriculum-graph">Curriculum DAG</a></li>
+            <li><a href="/syllabus-coverage">40/40 Syllabus Matrix</a></li>
           </ul>
         </div>
       </div>
 
       <div class="lp-footer-bottom">
-        <span>AcadPulse Academic Analytics</span>
-        <span>Built with Flask, Bootstrap Icons &amp; Custom DSA Core</span>
+        <span>AcadPulse Institutional Analytics</span>
+        <span>Privacy-Safe Overview &bull; Role-Based Access &bull; Audit Trail Enabled</span>
       </div>
     </div>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>
