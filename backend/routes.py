@@ -7,6 +7,11 @@ try:
 except ImportError:
     from backend.courses_config import COURSES, COURSE_KEYS, DIVISIONS
 
+try:
+    from graph_engine import build_graphs_dashboard_payload
+except ImportError:
+    from backend.graph_engine import build_graphs_dashboard_payload
+
 api = Blueprint("api", __name__)
 
 # ==========================================================
@@ -161,6 +166,36 @@ def dsa_graph_analysis():
     students = DataManager.get_all()
     res = DSAService.run_graph_analysis(students)
     return jsonify(res)
+
+@api.route("/graphs/overview", methods=["GET"])
+def graphs_overview():
+    students = DataManager.get_all()
+    failed_course = request.args.get("failed_course", "DS").strip().upper()
+    impact_mode = request.args.get("impact_mode", "bfs").strip().lower()
+    if impact_mode not in ("bfs", "dfs"):
+        impact_mode = "bfs"
+    try:
+        study_threshold = float(request.args.get("study_threshold", 72))
+    except (ValueError, TypeError):
+        study_threshold = 72.0
+    study_division = request.args.get("study_division", "ALL").strip().upper()
+    rev_start = request.args.get("rev_start", "ARRAYS").strip().upper()
+    rev_target = request.args.get("rev_target", "SHORTEST_PATHS").strip().upper()
+    mentor_division = request.args.get("mentor_division", "ALL").strip().upper()
+    repr_graph = request.args.get("repr_graph", "curriculum").strip().lower()
+
+    payload = build_graphs_dashboard_payload(
+        students=students,
+        failed_course=failed_course,
+        impact_mode=impact_mode,
+        study_threshold=study_threshold,
+        study_division=study_division,
+        rev_start=rev_start,
+        rev_target=rev_target,
+        mentor_division=mentor_division,
+        repr_graph=repr_graph,
+    )
+    return jsonify(payload)
 
 @api.route("/dsa/hash-lookup", methods=["GET"])
 def dsa_hash_lookup():
