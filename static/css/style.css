@@ -30,6 +30,14 @@ body.lp-body {
   background-color: var(--bg-page);
   color: var(--ink-body);
   font-family: var(--font-main);
+  overflow-x: hidden;
+}
+
+main#mainContent,
+main#mainContent .row > [class*="col-"],
+main#mainContent .card {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Smooth Scroll-Reveal */

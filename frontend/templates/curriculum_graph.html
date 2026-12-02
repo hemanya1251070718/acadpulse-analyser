@@ -274,7 +274,7 @@
       <h5 class="fw-bold mb-0">Step-by-Step Algorithm Visualizer &amp; Pseudocode Replay</h5>
     </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
-      <select id="vizAlgoSelect" class="form-select form-select-sm font-monospace" style="width:auto; min-width:250px;">
+      <select id="vizAlgoSelect" class="form-select form-select-sm font-monospace" style="width:100%; max-width:280px;">
         <option value="bfs_impact" selected>1. Failure Impact BFS (Queue)</option>
         <option value="dfs_impact">2. Failure Impact DFS (Stack)</option>
         <option value="topo_kahn">3. Kahn's Topological Sort (In-Degree Q)</option>
@@ -343,8 +343,8 @@
       </div>
 
       <!-- Pseudocode Highlighter -->
-      <div class="p-3 rounded bg-dark text-light font-monospace small flex-grow-1">
-        <div class="text-info mb-2" style="font-size:0.72rem; letter-spacing:0.06em;">ALGORITHM PSEUDOCODE</div>
+      <div class="p-3 rounded font-monospace small flex-grow-1" style="background:#0b1f3a; color:#e2e8f0; border:1px solid #1e293b;">
+        <div class="mb-2 fw-bold" style="color:#5eead4; font-size:0.72rem; letter-spacing:0.06em;">ALGORITHM PSEUDOCODE</div>
         <div id="vizPseudocode" class="d-flex flex-column gap-1"></div>
       </div>
     </div>
@@ -775,7 +775,10 @@ function renderVisualizerFrame() {
   const activeLine = frame ? frame.pseudocode_line : -1;
   document.getElementById('vizPseudocode').innerHTML = (activePseudocode || []).map((line, i) => {
     const isLine = (i + 1) === activeLine;
-    return `<div class="px-2 py-1 rounded ${isLine ? 'bg-info text-dark fw-bold' : 'text-light opacity-75'}">${escapeHtml(line)}</div>`;
+    const style = isLine
+      ? 'background:#14b8a6; color:#0b1f3a; font-weight:700;'
+      : 'color:#cbd5e1;';
+    return `<div class="px-2 py-1 rounded" style="${style}">${escapeHtml(line)}</div>`;
   }).join('');
 
   // Render SVG
