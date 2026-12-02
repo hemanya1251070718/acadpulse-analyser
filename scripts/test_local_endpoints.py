@@ -57,6 +57,8 @@ endpoints = [
     }),
     ("GET", "/api/dsa/sparse-matrix"),
     ("GET", "/api/dsa/graph-analysis"),
+    ("GET", "/api/graphs/overview"),
+    ("GET", "/api/courses"),
     ("GET", "/api/dsa/scheduler"),
     ("GET", "/api/dsa/josephus?n=7&k=3"),
     ("GET", "/api/health"),

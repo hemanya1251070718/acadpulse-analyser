@@ -1,171 +1,951 @@
 {% extends "base.html" %}
-{% block title %}Curriculum &amp; Mentoring Graph | AcadPulse{% endblock %}
+{% block title %}Graphs in AcadPulse | DSA Lab{% endblock %}
 
 {% block content %}
-<!-- Page Heading -->
+<!-- Header -->
 <div class="apple-glass-heading glass-hover p-4 mb-4 reveal-on-scroll">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
     <div>
-      <div class="d-flex align-items-center gap-2 mb-1">
+      <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
         <span class="telemetry-badge-sharp">
-          <i class="bi bi-diagram-3-fill me-1"></i> UNIT 6: GRAPHS, DAG &amp; MST
+          <i class="bi bi-diagram-3-fill me-1"></i> DSA LAB &bull; HAND-CODED GRAPHS
         </span>
-        <span class="small font-monospace text-muted">PREREQUISITE PATHS &amp; REAL PEER MENTORING</span>
+        <span class="small font-monospace text-muted">ZERO EXTERNAL GRAPH LIBRARIES &bull; REAL COHORT &amp; 7-COURSE DATA</span>
       </div>
-      <h2 class="fw-bold mb-1">Curriculum Prerequisite DAG &amp; Peer Mentoring Network</h2>
-      <p class="mb-0 small text-muted">Visualizes course dependencies, Dijkstra's shortest remedial route, and real mentor–mentee pairings from our 75-student cohort.</p>
+      <h2 class="fw-bold mb-1">Graphs in AcadPulse</h2>
+      <p class="mb-0 small text-muted">Interactive Data Structures teaching lab &amp; live engine powered by our actual 13-course prerequisite DAG, 100-student cohort across <code>CS_A–CS_E</code>, and 7 Sem-3 subjects.</p>
     </div>
-    <div>
-      <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 font-monospace" id="cycleStatusBadge">
-        <i class="bi bi-check-circle-fill me-1"></i> 0 Cycles Detected (Valid DAG)
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 font-monospace" id="graphCycleBadge">
+        <i class="bi bi-check-circle-fill me-1"></i> Checking DAG...
       </span>
+      <button class="btn btn-outline-primary btn-sm" id="refreshGraphsBtn">
+        <i class="bi bi-arrow-clockwise me-1"></i> Recompute Live Data
+      </button>
     </div>
   </div>
 </div>
 
-<div class="row g-4">
-  <!-- Interactive SVG Curriculum DAG -->
-  <div class="col-lg-7">
-    <div class="game-card h-100">
-      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h6 class="fw-bold mb-0"><i class="bi bi-share-fill me-2 text-info"></i>Interactive Course Prerequisite DAG</h6>
-        <div class="d-flex gap-2 flex-wrap">
-          <button class="btn btn-outline-primary btn-sm" id="btnShowBfs">BFS Order</button>
-          <button class="btn btn-outline-primary btn-sm" id="btnShowDfs">DFS Order</button>
-          <button class="btn btn-primary btn-sm" id="btnShowDijkstra">Dijkstra Path</button>
-        </div>
+<!-- SECTION 1: INTERACTIVE GRAPH BASICS -->
+<section class="card p-4 mb-4 reveal-on-scroll delay-1">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <span class="badge bg-primary bg-opacity-10 text-primary font-monospace mb-1">SECTION 1 &bull; FUNDAMENTALS</span>
+      <h5 class="fw-bold mb-0">Interactive Graph Basics on AcadPulse Entities</h5>
+    </div>
+    <span class="small font-monospace text-muted">Formal Definition: G = (V, E)</span>
+  </div>
+
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-7">
+      <div class="d-flex flex-wrap gap-2 mb-3" id="basicsToggleGroup">
+        <button type="button" class="btn btn-sm btn-primary basic-concept-btn" data-concept="node">Nodes (Vertices)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary basic-concept-btn" data-concept="edge">Edges (Links)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary basic-concept-btn" data-concept="directed">Directed Graph</button>
+        <button type="button" class="btn btn-sm btn-outline-primary basic-concept-btn" data-concept="weighted">Weighted Graph</button>
+        <button type="button" class="btn btn-sm btn-outline-primary basic-concept-btn" data-concept="dag">DAG (Acyclic)</button>
       </div>
+      <div class="p-3 rounded bg-light border" id="basicsExplanationBox">
+        <div class="fw-bold mb-1" id="basicTitle">Loading...</div>
+        <p class="small text-muted mb-2" id="basicDesc"></p>
+        <div class="small font-monospace text-primary" id="basicAcadExample"></div>
+      </div>
+    </div>
 
-      <div class="p-3 rounded bg-light border mb-3">
-        <svg id="dagSvg" viewBox="0 0 640 270" style="width:100%; height:auto; display:block;" role="img" aria-label="Curriculum Prerequisite Directed Acyclic Graph">
-          <!-- Edges -->
-          <line id="e-fpl-dm" x1="85" y1="135" x2="225" y2="65" stroke="#cbd5e1" stroke-width="3"/>
-          <line id="e-fpl-coa" x1="85" y1="135" x2="225" y2="205" stroke="#cbd5e1" stroke-width="3"/>
-          <line id="e-fpl-ds" x1="85" y1="135" x2="295" y2="135" stroke="#0d9488" stroke-width="4"/>
-          <line id="e-dm-ds" x1="225" y1="65" x2="295" y2="135" stroke="#cbd5e1" stroke-width="2.5"/>
-          <line id="e-coa-ds" x1="225" y1="205" x2="295" y2="135" stroke="#cbd5e1" stroke-width="2.5"/>
-          <line id="e-ds-daa" x1="295" y1="135" x2="435" y2="135" stroke="#0d9488" stroke-width="4"/>
-          <line id="e-daa-cap" x1="435" y1="135" x2="565" y2="135" stroke="#0d9488" stroke-width="4"/>
+    <div class="col-lg-5">
+      <div class="p-3 rounded bg-light border text-center">
+        <svg id="basicsMiniSvg" viewBox="0 0 360 155" style="width:100%; height:auto; max-height:165px;" role="img" aria-label="Interactive Graph Basics Diagram">
+          <defs>
+            <marker id="miniArrow" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+              <polygon points="0 0, 8 3.5, 0 7" fill="#0d9488"/>
+            </marker>
+            <marker id="miniArrowRed" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+              <polygon points="0 0, 8 3.5, 0 7" fill="#dc2626"/>
+            </marker>
+          </defs>
+          <line id="bm-e1" x1="78" y1="78" x2="162" y2="42" stroke="#0d9488" stroke-width="2.5" marker-end="url(#miniArrow)"/>
+          <line id="bm-e2" x1="196" y1="42" x2="278" y2="78" stroke="#0d9488" stroke-width="2.5" marker-end="url(#miniArrow)"/>
+          <line id="bm-e3" x1="78" y1="86" x2="275" y2="86" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#miniArrow)"/>
+          <path id="bm-cycle" d="M 295 104 Q 180 152 65 104" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#miniArrowRed)" opacity="0.2"/>
+          <text id="bm-w1" x="115" y="48" font-size="11" font-family="IBM Plex Mono, monospace" fill="#0f766e" font-weight="700">4h</text>
+          <text id="bm-w2" x="240" y="48" font-size="11" font-family="IBM Plex Mono, monospace" fill="#0f766e" font-weight="700">6h</text>
+          <text id="bm-w3" x="180" y="103" text-anchor="middle" font-size="10" font-family="IBM Plex Mono, monospace" fill="#64748b">3h bridge</text>
+          <text id="bm-cycle-lbl" x="180" y="143" text-anchor="middle" font-size="10" font-family="IBM Plex Mono, monospace" fill="#dc2626" opacity="0.2">Forbidden Cycle Edge (Breaks DAG)</text>
 
-          <!-- Nodes -->
-          <g class="dag-node" data-node="FPL">
-            <circle cx="85" cy="135" r="32" fill="#0b1f3a" stroke="#0d9488" stroke-width="3"/>
-            <text x="85" y="140" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">FPL</text>
+          <g id="bm-n1">
+            <circle cx="55" cy="82" r="24" fill="#0b1f3a" stroke="#0d9488" stroke-width="2.5"/>
+            <text x="55" y="86" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">FPL</text>
           </g>
-          <g class="dag-node" data-node="DM">
-            <circle cx="225" cy="65" r="28" fill="#1e293b"/>
-            <text x="225" y="70" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">DM</text>
+          <g id="bm-n2">
+            <circle cx="180" cy="36" r="24" fill="#0d9488" stroke="#0b1f3a" stroke-width="2"/>
+            <text x="180" y="40" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">DS</text>
           </g>
-          <g class="dag-node" data-node="COA">
-            <circle cx="225" cy="205" r="28" fill="#1e293b"/>
-            <text x="225" y="210" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">COA</text>
-          </g>
-          <g class="dag-node" data-node="DS">
-            <circle cx="295" cy="135" r="32" fill="#0d9488"/>
-            <text x="295" y="140" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">DS</text>
-          </g>
-          <g class="dag-node" data-node="DAA">
-            <circle cx="435" cy="135" r="32" fill="#0f766e"/>
-            <text x="435" y="140" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">DAA</text>
-          </g>
-          <g class="dag-node" data-node="CAPSTONE">
-            <circle cx="565" cy="135" r="36" fill="#0b1f3a" stroke="#14b8a6" stroke-width="3"/>
-            <text x="565" y="140" text-anchor="middle" fill="#5eead4" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">CAPSTONE</text>
+          <g id="bm-n3">
+            <circle cx="304" cy="82" r="24" fill="#1e293b" stroke="#14b8a6" stroke-width="2"/>
+            <text x="304" y="86" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">DAA</text>
           </g>
         </svg>
       </div>
+    </div>
+  </div>
+</section>
 
-      <div class="p-3 rounded bg-light border font-monospace small" id="dagOutputBox">
-        <strong>Dijkstra Shortest Remedial Route:</strong> FPL &rarr; DS &rarr; DAA &rarr; CAPSTONE
+<!-- SECTION 2: FOUR REAL-DATA USE-CASE CARDS -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <span class="badge bg-primary bg-opacity-10 text-primary font-monospace">SECTION 2 &bull; REAL APPLICATION USE CASES</span>
+    <h5 class="fw-bold mb-0 mt-1">Four Live Graph Problems in AcadPulse</h5>
+  </div>
+  <span class="small text-muted">All outputs below compute live from our 13-course DAG, topic weights &amp; 100-student cohort.</span>
+</div>
+
+<div class="row g-4 mb-4 reveal-on-scroll delay-1">
+  <!-- Use Case 1: Prerequisite DAG + Topo Sort + Cycle Check + Failure Impact -->
+  <div class="col-lg-6">
+    <div class="card p-4 h-100 glass-hover">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <span class="badge bg-info bg-opacity-10 text-info font-monospace">USE CASE 1 &bull; DAG + BFS/DFS + KAHN</span>
+        <span class="complexity-tag">O(V + E)</span>
+      </div>
+      <h5 class="fw-bold mb-2">Prerequisite Chain, Cycle Check &amp; Course Failure Impact</h5>
+      <div class="small mb-2"><strong>Question answered:</strong> "In what valid order must subjects be taken, are there circular dependencies, and which downstream courses are blocked if a student fails course X?"</div>
+      <div class="small text-muted mb-3"><strong>Nodes &amp; Edges:</strong> Nodes = courses (<code>CS2305 DS-I</code>, <code>CS2302 LDM</code>, etc.); Directed Edge <code>u &rarr; v</code> = course <code>u</code> is a prerequisite for <code>v</code>.</div>
+
+      <div class="p-3 rounded bg-light border mb-3">
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-7">
+            <label class="form-label small font-monospace fw-bold mb-1">If student fails course X:</label>
+            <select id="ucFailCourse" class="form-select form-select-sm font-monospace">
+              <option value="DS" selected>CS2305 - Data Structures-I (DS)</option>
+              <option value="LDM">CS2302 - Logic Design &amp; Micro (LDM)</option>
+              <option value="OOP">CS2303 - Object Oriented Prog (OOP)</option>
+              <option value="DBMS">CS2304 - Database Mgmt Sys (DBMS)</option>
+              <option value="DM">MM0705 - Discrete Math (DM)</option>
+              <option value="CTC">HS2002 - Campus To Corporate (CTC)</option>
+              <option value="RAD">HS2001 - Reasoning &amp; Apt (RAD)</option>
+              <option value="FPL">ES1101 - Programming Fundamentals (FPL)</option>
+            </select>
+          </div>
+          <div class="col-5">
+            <label class="form-label small font-monospace fw-bold mb-1">Traversal</label>
+            <select id="ucImpactMode" class="form-select form-select-sm font-monospace">
+              <option value="bfs" selected>BFS (Queue)</option>
+              <option value="dfs">DFS (Stack)</option>
+            </select>
+          </div>
+        </div>
+        <div id="uc1ResultBox" class="small">Loading impact...</div>
+      </div>
+
+      <div class="mt-auto d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small font-monospace text-muted" id="uc1TopoSummary">Topo Order: –</div>
+        <button class="btn btn-sm btn-primary load-viz-btn" data-algo="bfs_impact">
+          <i class="bi bi-play-fill me-1"></i> Step Visualizer
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Live Peer Mentoring MST -->
-  <div class="col-lg-5">
-    <div class="game-card h-100">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold mb-0"><i class="bi bi-people-fill me-2 text-info"></i>Live Peer Mentoring MST</h6>
-        <span class="complexity-tag">Kruskal / Prim</span>
+  <!-- Use Case 2: Connected Components Study Groups -->
+  <div class="col-lg-6">
+    <div class="card p-4 h-100 glass-hover">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <span class="badge bg-success bg-opacity-10 text-success font-monospace">USE CASE 2 &bull; CONNECTED COMPONENTS</span>
+        <span class="complexity-tag">O(V + E)</span>
       </div>
-      <p class="small text-muted mb-3">
-        Automatically pairs our top-scoring scholars with lower-scoring students from the 75-student cohort to form a minimum-cost mentoring network.
-      </p>
+      <h5 class="fw-bold mb-2">Peer Study Pods from Shared At-Risk Subjects</h5>
+      <div class="small mb-2"><strong>Question answered:</strong> "Which struggling students naturally cluster into peer study pods because they share failing or weak Sem-3 subjects?"</div>
+      <div class="small text-muted mb-3"><strong>Nodes &amp; Edges:</strong> Nodes = at-risk students; Undirected Edge connects two students if they share &ge; 1 subject below threshold.</div>
 
-      <div id="mentoringPairsList" class="d-flex flex-column gap-2 mb-3">
-        <div class="text-muted small">Loading live mentor–mentee pairs...</div>
-      </div>
-
-      <div class="p-3 rounded bg-light border font-monospace small">
-        <div class="d-flex justify-content-between">
-          <span>Total Cohort Pairing Gap:</span>
-          <strong class="text-info" id="mstTotalCost">–</strong>
+      <div class="p-3 rounded bg-light border mb-3">
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-6">
+            <label class="form-label small font-monospace fw-bold mb-1">Division Scope</label>
+            <select id="ucStudyDiv" class="form-select form-select-sm font-monospace">
+              <option value="ALL" selected>All Divisions (CS_A–CS_E)</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small font-monospace fw-bold mb-1">Risk Cutoff</label>
+            <select id="ucStudyThresh" class="form-select form-select-sm font-monospace">
+              <option value="65">Below 65%</option>
+              <option value="72" selected>Below 72%</option>
+              <option value="78">Below 78%</option>
+            </select>
+          </div>
         </div>
-        <div class="small text-muted mt-1">Lower gap pairs build balanced peer-study bridges without overwhelming mentees.</div>
+        <div id="uc2ResultBox" class="small">Computing study pods...</div>
+      </div>
+
+      <div class="mt-auto d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small font-monospace text-muted" id="uc2PodSummary">Components: –</div>
+        <button class="btn btn-sm btn-primary load-viz-btn" data-algo="connected_components">
+          <i class="bi bi-play-fill me-1"></i> Step Visualizer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Use Case 3: Dijkstra Revision Plan with Binary Min-Heap -->
+  <div class="col-lg-6">
+    <div class="card p-4 h-100 glass-hover">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <span class="badge bg-warning bg-opacity-10 text-warning font-monospace">USE CASE 3 &bull; DIJKSTRA + BINARY MIN-HEAP</span>
+        <span class="complexity-tag">O((V + E) log V)</span>
+      </div>
+      <h5 class="fw-bold mb-2">Minimum-Hours Topic Revision Path</h5>
+      <div class="small mb-2"><strong>Question answered:</strong> "What is the shortest total study-hours path to master a hard target exam topic starting from a foundation topic?"</div>
+      <div class="small text-muted mb-3"><strong>Nodes &amp; Edges:</strong> Nodes = CS2305/CS2304/MM0705 concepts; Directed Weighted Edge weight = estimated revision hours.</div>
+
+      <div class="p-3 rounded bg-light border mb-3">
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-6">
+            <label class="form-label small font-monospace fw-bold mb-1">Start Topic</label>
+            <select id="ucRevStart" class="form-select form-select-sm font-monospace">
+              <option value="ARRAYS" selected>Arrays &amp; O-Notation</option>
+              <option value="LINKED_LIST">Linked Lists</option>
+              <option value="STACKS_QUEUES">Stacks &amp; Queues</option>
+              <option value="RECURSION">Recursion (MM0705)</option>
+              <option value="TREES_BST">Binary Trees &amp; BST</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small font-monospace fw-bold mb-1">Target Exam Topic</label>
+            <select id="ucRevTarget" class="form-select form-select-sm font-monospace">
+              <option value="SHORTEST_PATHS" selected>Dijkstra &amp; MST</option>
+              <option value="GRAPHS_BFS_DFS">Graphs BFS / DFS / Topo</option>
+              <option value="HEAPS">Binary Heaps &amp; PQ</option>
+              <option value="SQL_INDEXING">B-Tree Indexing (DBMS)</option>
+              <option value="TREES_BST">Binary Trees &amp; BST</option>
+            </select>
+          </div>
+        </div>
+        <div id="uc3ResultBox" class="small">Finding minimum-hour path...</div>
+      </div>
+
+      <div class="mt-auto d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small font-monospace text-muted" id="uc3DistSummary">Total Hours: –</div>
+        <button class="btn btn-sm btn-primary load-viz-btn" data-algo="dijkstra">
+          <i class="bi bi-play-fill me-1"></i> Step Visualizer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Use Case 4: Bipartite Mentor Matching (Capacity 3) -->
+  <div class="col-lg-6">
+    <div class="card p-4 h-100 glass-hover">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <span class="badge bg-danger bg-opacity-10 text-danger font-monospace">USE CASE 4 &bull; BIPARTITE MATCHING (CAP 3)</span>
+        <span class="complexity-tag">O(V &middot; E&sup2;) Flow BFS</span>
+      </div>
+      <h5 class="fw-bold mb-2">Faculty Mentor Allocation (Hard Cap = 3 Mentees)</h5>
+      <div class="small mb-2"><strong>Question answered:</strong> "How do we assign the maximum number of at-risk students to subject faculty mentors without overloading any mentor beyond 3 mentees?"</div>
+      <div class="small text-muted mb-3"><strong>Nodes &amp; Edges:</strong> Left partition = At-risk students; Right partition = 8 Sem-3 mentors (capacity 3 each); Edge = student struggles in mentor's course.</div>
+
+      <div class="p-3 rounded bg-light border mb-3">
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-7">
+            <label class="form-label small font-monospace fw-bold mb-1">Filter Candidate Division</label>
+            <select id="ucMentorDiv" class="form-select form-select-sm font-monospace">
+              <option value="ALL" selected>All Divisions (CS_A–CS_E)</option>
+            </select>
+          </div>
+          <div class="col-5 text-end font-monospace small" id="uc4RatioBadge">Matched: –</div>
+        </div>
+        <div id="uc4ResultBox" class="small">Running Edmonds-Karp flow matching...</div>
+      </div>
+
+      <div class="mt-auto d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small font-monospace text-muted" id="uc4OverflowSummary">Cap limit: 3 mentees/faculty</div>
+        <button class="btn btn-sm btn-primary load-viz-btn" data-algo="bipartite_cap3">
+          <i class="bi bi-play-fill me-1"></i> Step Visualizer
+        </button>
       </div>
     </div>
   </div>
 </div>
+
+<!-- SECTION 3: STEP-BY-STEP ALGORITHM VISUALIZER -->
+<section id="visualizerSection" class="card p-4 mb-4 reveal-on-scroll delay-2">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+    <div>
+      <span class="badge bg-primary bg-opacity-10 text-primary font-monospace mb-1">SECTION 3 &bull; INTERACTIVE EXECUTION TRACE</span>
+      <h5 class="fw-bold mb-0">Step-by-Step Algorithm Visualizer &amp; Pseudocode Replay</h5>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <select id="vizAlgoSelect" class="form-select form-select-sm font-monospace" style="width:auto; min-width:250px;">
+        <option value="bfs_impact" selected>1. Failure Impact BFS (Queue)</option>
+        <option value="dfs_impact">2. Failure Impact DFS (Stack)</option>
+        <option value="topo_kahn">3. Kahn's Topological Sort (In-Degree Q)</option>
+        <option value="cycle_dfs">4. 3-Color DFS Cycle Check</option>
+        <option value="connected_components">5. Study Groups (Connected Components)</option>
+        <option value="dijkstra">6. Revision Plan (Dijkstra + Min-Heap)</option>
+        <option value="bipartite_cap3">7. Mentor Matching (Bipartite Cap 3)</option>
+      </select>
+      <div class="btn-group btn-group-sm" role="group" aria-label="Playback Controls">
+        <button class="btn btn-outline-secondary" id="vizResetBtn" title="Reset to step 1"><i class="bi bi-skip-backward-fill"></i></button>
+        <button class="btn btn-outline-secondary" id="vizPrevBtn" title="Previous Step"><i class="bi bi-chevron-left"></i></button>
+        <button class="btn btn-primary" id="vizPlayPauseBtn"><i class="bi bi-play-fill me-1"></i>Play</button>
+        <button class="btn btn-outline-secondary" id="vizNextBtn" title="Next Step"><i class="bi bi-chevron-right"></i></button>
+      </div>
+      <select id="vizSpeedSelect" class="form-select form-select-sm font-monospace" style="width:auto;">
+        <option value="1100">0.7x</option>
+        <option value="700" selected>1x</option>
+        <option value="350">2x</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Interactive SVG Graph Canvas -->
+    <div class="col-lg-7">
+      <div class="p-3 rounded bg-light border mb-3">
+        <svg id="vizSvg" viewBox="0 0 700 320" style="width:100%; height:auto; display:block;" role="img" aria-label="Algorithm execution graph visualization"></svg>
+      </div>
+      <!-- Legend -->
+      <div class="d-flex flex-wrap gap-3 small font-monospace text-muted mb-2">
+        <span><span class="badge" style="background:#f59e0b;">&nbsp;</span> Current Node</span>
+        <span><span class="badge" style="background:#0d9488;">&nbsp;</span> Visited / Settled</span>
+        <span><span class="badge" style="background:#2563eb;">&nbsp;</span> In Queue / Stack / Heap</span>
+        <span><span class="badge" style="background:#1e293b;">&nbsp;</span> Unvisited</span>
+      </div>
+    </div>
+
+    <!-- Live State Inspector + Highlighted Pseudocode -->
+    <div class="col-lg-5 d-flex flex-column gap-3">
+      <div class="p-3 rounded bg-light border">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small font-monospace fw-bold text-muted">LIVE TRACE STEP</span>
+          <span class="badge bg-primary font-monospace" id="vizStepCounter">Step 0 / 0</span>
+        </div>
+        <div class="fw-semibold small mb-2" id="vizMessage">Select an algorithm and press Play or Step.</div>
+        <div class="row g-2 font-monospace small">
+          <div class="col-6">
+            <div class="p-2 bg-white rounded border">
+              <div class="text-muted" style="font-size:0.7rem;">CURRENT NODE</div>
+              <div class="fw-bold text-warning" id="vizCurrentNode">–</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 bg-white rounded border">
+              <div class="text-muted" style="font-size:0.7rem;" id="vizFrontierLabel">FRONTIER</div>
+              <div class="fw-bold text-primary text-truncate" id="vizFrontier">[]</div>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="p-2 bg-white rounded border">
+              <div class="text-muted" style="font-size:0.7rem;">VISITED / SETTLED ORDER</div>
+              <div class="fw-semibold text-success text-wrap" id="vizVisited">[]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pseudocode Highlighter -->
+      <div class="p-3 rounded bg-dark text-light font-monospace small flex-grow-1">
+        <div class="text-info mb-2" style="font-size:0.72rem; letter-spacing:0.06em;">ALGORITHM PSEUDOCODE</div>
+        <div id="vizPseudocode" class="d-flex flex-column gap-1"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4: ADJACENCY LIST VS ADJACENCY MATRIX -->
+<section class="card p-4 mb-4 reveal-on-scroll delay-2">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <span class="badge bg-primary bg-opacity-10 text-primary font-monospace mb-1">SECTION 4 &bull; MEMORY &amp; REPRESENTATION</span>
+      <h5 class="fw-bold mb-0">Adjacency List vs. Adjacency Matrix on Our Real Graph</h5>
+    </div>
+    <select id="reprGraphSelect" class="form-select form-select-sm font-monospace" style="width:auto;">
+      <option value="curriculum" selected>Curriculum Prerequisite DAG</option>
+      <option value="study_groups">Study Groups Graph (Undirected)</option>
+      <option value="revision">Topic Revision Graph (Weighted)</option>
+      <option value="bipartite">Mentor Bipartite Graph</option>
+    </select>
+  </div>
+
+  <div class="row g-3 mb-3 font-monospace small" id="reprMetricsRow">
+    <div class="col-6 col-md-3"><div class="p-3 rounded bg-light border"><div class="text-muted">Vertices |V|</div><div class="h5 fw-bold mb-0" id="repV">–</div></div></div>
+    <div class="col-6 col-md-3"><div class="p-3 rounded bg-light border"><div class="text-muted">Edges |E| (Density)</div><div class="h5 fw-bold mb-0" id="repE">–</div></div></div>
+    <div class="col-6 col-md-3"><div class="p-3 rounded bg-light border"><div class="text-muted">Adj List Memory</div><div class="h5 fw-bold text-success mb-0" id="repListMem">–</div><div class="text-muted" style="font-size:0.7rem;" id="repListFormula">–</div></div></div>
+    <div class="col-6 col-md-3"><div class="p-3 rounded bg-light border"><div class="text-muted">Adj Matrix Memory</div><div class="h5 fw-bold text-primary mb-0" id="repMatMem">–</div><div class="text-muted" style="font-size:0.7rem;" id="repMatFormula">–</div></div></div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <h6 class="fw-bold small font-monospace text-muted mb-2">ADJACENCY LIST O(V + E)</h6>
+      <div id="adjListRender" class="p-3 rounded bg-light border font-monospace small" style="max-height:290px; overflow:auto;">Loading...</div>
+    </div>
+    <div class="col-lg-7">
+      <h6 class="fw-bold small font-monospace text-muted mb-2">ADJACENCY MATRIX O(V&sup2;)</h6>
+      <div id="adjMatrixRender" class="table-responsive rounded border" style="max-height:290px; overflow:auto;">Loading...</div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5: COMPLEXITY TABLE & HONEST ENGINEERING TRADE-OFFS -->
+<section class="card p-4 reveal-on-scroll delay-3">
+  <span class="badge bg-primary bg-opacity-10 text-primary font-monospace mb-1" style="width:fit-content;">SECTION 5 &bull; COMPLEXITY &amp; ENGINEERING JUDGMENT</span>
+  <h5 class="fw-bold mb-3">Algorithm Complexity Summary &amp; Graph vs. Table Trade-Offs</h5>
+
+  <div class="table-responsive mb-4">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr class="font-monospace small text-muted">
+          <th>Use Case</th>
+          <th>Hand-Coded Algorithm</th>
+          <th>Structure Used</th>
+          <th>Time Complexity</th>
+          <th>Space Complexity</th>
+        </tr>
+      </thead>
+      <tbody class="small">
+        <tr>
+          <td><strong>1. Prerequisite Schedule &amp; Cycle Check</strong></td>
+          <td>Kahn's Topological Sort + 3-Color DFS</td>
+          <td>Adjacency List + FIFO Queue / Color Array</td>
+          <td class="font-monospace text-success fw-bold">O(V + E)</td>
+          <td class="font-monospace">O(V + E)</td>
+        </tr>
+        <tr>
+          <td><strong>2. "Impact if Course X Fails"</strong></td>
+          <td>BFS / DFS Reachability</td>
+          <td>Adjacency List + Queue / Stack</td>
+          <td class="font-monospace text-success fw-bold">O(V + E)</td>
+          <td class="font-monospace">O(V)</td>
+        </tr>
+        <tr>
+          <td><strong>3. Peer Study Pods</strong></td>
+          <td>Undirected Connected Components</td>
+          <td>Undirected Adj List + Visited Set</td>
+          <td class="font-monospace text-success fw-bold">O(V + E)</td>
+          <td class="font-monospace">O(V + E)</td>
+        </tr>
+        <tr>
+          <td><strong>4. Weighted Topic Revision Plan</strong></td>
+          <td>Dijkstra's Shortest Path</td>
+          <td>Weighted Adj List + Hand-Coded BinaryMinHeap</td>
+          <td class="font-monospace text-primary fw-bold">O((V + E) log V)</td>
+          <td class="font-monospace">O(V + E)</td>
+        </tr>
+        <tr>
+          <td><strong>5. Mentor Matching (Cap = 3)</strong></td>
+          <td>Edmonds-Karp Residual Flow Matching</td>
+          <td>Bipartite Residual Capacity Network + BFS</td>
+          <td class="font-monospace text-warning fw-bold">O(V &middot; E&sup2;)</td>
+          <td class="font-monospace">O(V + E)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="p-3 rounded bg-success bg-opacity-10 border border-success border-opacity-25 h-100">
+        <h6 class="fw-bold text-success mb-2"><i class="bi bi-check-circle-fill me-1"></i> Why a Graph Beats a Flat Table Here</h6>
+        <ul class="small mb-0 ps-3">
+          <li><strong>Multi-hop failure ripple:</strong> A SQL table only knows immediate prerequisites; BFS/DFS traverses arbitrary depth (<code>FPL &rarr; DS &rarr; DAA &rarr; CAPSTONE</code>) in one pass.</li>
+          <li><strong>Transitive study clustering:</strong> Connected components automatically discover indirect peer bridges even when two students overlap through a third peer.</li>
+          <li><strong>Optimal constrained decisions:</strong> Shortest weighted study paths (Dijkstra) and mentor load balancing under capacity=3 (Bipartite Flow) cannot be solved accurately by greedy row-sorting.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="p-3 rounded bg-warning bg-opacity-10 border border-warning border-opacity-25 h-100">
+        <h6 class="fw-bold text-warning mb-2"><i class="bi bi-exclamation-triangle-fill me-1"></i> Where a Graph Would Be Overkill</h6>
+        <ul class="small mb-0 ps-3">
+          <li><strong>Looking up a student by PRN:</strong> A direct Hash Table (<code>djb2</code>, <code>O(1)</code>) is strictly simpler and faster than traversing edges.</li>
+          <li><strong>Cohort leaderboard &amp; SGPA averages:</strong> A flat array sorted with Heapsort (<code>O(N log N)</code>) and simple column aggregation (<code>Result Analysis</code>) beats graphs with zero edge overhead.</li>
+          <li><strong>Dense tiny tables:</strong> If a curriculum is strictly 1-level (no chaining), a simple array map avoids maintaining adjacency structures altogether.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
 {% endblock %}
 
 {% block scripts %}
 <script>
-let graphData = null;
+const GRAPH_BASICS = {
+  node: {
+    title: 'Node (Vertex) — V',
+    desc: 'A fundamental entity in our system. Instead of rows isolated inside separate spreadsheets, graphs model courses, topics, students, or faculty as first-class vertices.',
+    example: 'AcadPulse examples: CS2305 (DS-I), CS2302 (LDM), student PRN 1251070718, or mentor Prof. Deshmukh.',
+    highlight: 'nodes'
+  },
+  edge: {
+    title: 'Edge (Link) — E',
+    desc: 'A relationship connecting two vertices. Two nodes share an edge when an institutional rule or shared attribute ties them together.',
+    example: 'AcadPulse examples: "CS2305 unlocks DAA", or "Aarav and Kunal both need help in CS2305 & MM0705".',
+    highlight: 'edges'
+  },
+  directed: {
+    title: 'Directed Graph (Digraph)',
+    desc: 'Edges have direction (u -> v). Knowing A is a prerequisite for B does NOT mean B is a prerequisite for A.',
+    example: 'FPL -> DS -> DAA is strictly one-way progression across semesters.',
+    highlight: 'directed'
+  },
+  weighted: {
+    title: 'Weighted Graph',
+    desc: 'Every edge carries a numeric cost, duration, or similarity weight. Algorithms optimize the sum of weights rather than just hop count.',
+    example: 'Topic Revision Graph edges carry study hours (4h, 6h, 3h) so Dijkstra finds minimum total study time.',
+    highlight: 'weighted'
+  },
+  dag: {
+    title: 'Directed Acyclic Graph (DAG)',
+    desc: 'A directed graph with zero cycles. Every valid academic prerequisite curriculum MUST be a DAG; otherwise a student could never graduate.',
+    example: 'Our 3-Color DFS proves 0 back-edges exist in AcadPulse\'s 13-course curriculum.',
+    highlight: 'dag'
+  }
+};
 
-function highlightEdges(activeIds) {
-  const allEdges = ['e-fpl-dm', 'e-fpl-coa', 'e-fpl-ds', 'e-dm-ds', 'e-coa-ds', 'e-ds-daa', 'e-daa-cap'];
-  allEdges.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (activeIds.includes(id)) {
-      el.setAttribute('stroke', '#0d9488');
-      el.setAttribute('stroke-width', '4.5');
-    } else {
-      el.setAttribute('stroke', '#cbd5e1');
-      el.setAttribute('stroke-width', '2.5');
-    }
+let liveGraphPayload = null;
+let activeAlgoKey = 'bfs_impact';
+let activeTrace = [];
+let activePseudocode = [];
+let vizIndex = 0;
+let vizTimer = null;
+
+function selectBasicConcept(key) {
+  const info = GRAPH_BASICS[key] || GRAPH_BASICS.node;
+  document.querySelectorAll('.basic-concept-btn').forEach(btn => {
+    const active = btn.dataset.concept === key;
+    btn.classList.toggle('btn-primary', active);
+    btn.classList.toggle('btn-outline-primary', !active);
+  });
+  document.getElementById('basicTitle').textContent = info.title;
+  document.getElementById('basicDesc').textContent = info.desc;
+  document.getElementById('basicAcadExample').textContent = info.example;
+
+  const showCycle = key === 'dag';
+  document.getElementById('bm-cycle').setAttribute('opacity', showCycle ? '0.95' : '0.12');
+  document.getElementById('bm-cycle-lbl').setAttribute('opacity', showCycle ? '1' : '0.12');
+  const showWeights = key === 'weighted';
+  ['bm-w1', 'bm-w2', 'bm-w3'].forEach(id => {
+    document.getElementById(id).setAttribute('font-size', showWeights ? '13' : '10');
   });
 }
 
-document.getElementById('btnShowBfs').addEventListener('click', () => {
-  highlightEdges(['e-fpl-dm', 'e-fpl-coa', 'e-fpl-ds', 'e-ds-daa', 'e-daa-cap']);
-  const order = graphData ? graphData.bfs_order.join(' → ') : 'FPL → DM → COA → DS → DAA → CAPSTONE';
-  document.getElementById('dagOutputBox').innerHTML = `<strong>BFS Level-Order Traversal:</strong> ${order}`;
+async function fetchLiveGraphs() {
+  const failed_course = document.getElementById('ucFailCourse').value;
+  const impact_mode = document.getElementById('ucImpactMode').value;
+  const study_division = document.getElementById('ucStudyDiv').value || 'ALL';
+  const study_threshold = document.getElementById('ucStudyThresh').value;
+  const rev_start = document.getElementById('ucRevStart').value;
+  const rev_target = document.getElementById('ucRevTarget').value;
+  const mentor_division = document.getElementById('ucMentorDiv').value || 'ALL';
+  const repr_graph = document.getElementById('reprGraphSelect').value;
+
+  const qs = new URLSearchParams({
+    failed_course,
+    impact_mode,
+    study_division,
+    study_threshold,
+    rev_start,
+    rev_target,
+    mentor_division,
+    repr_graph
+  }).toString();
+
+  const res = await apiFetch(`/api/graphs/overview?${qs}`);
+  if (res.status !== 'success') {
+    showToast('Failed to load live graph engine data', 'danger');
+    return;
+  }
+  liveGraphPayload = res;
+  renderUseCases();
+  renderRepresentation();
+  loadVisualizerAlgorithm(activeAlgoKey);
+}
+
+function renderUseCases() {
+  if (!liveGraphPayload) return;
+
+  // Cycle badge & Use Case 1
+  const cur = liveGraphPayload.curriculum;
+  const cyc = cur.cycle_check;
+  const badge = document.getElementById('graphCycleBadge');
+  if (cyc.has_cycle) {
+    badge.className = 'badge bg-danger bg-opacity-10 text-danger px-3 py-2 font-monospace';
+    badge.innerHTML = `<i class="bi bi-exclamation-octagon-fill me-1"></i> Cycle Detected: ${cyc.cycle_path.join(' -> ')}`;
+  } else {
+    badge.className = 'badge bg-success bg-opacity-10 text-success px-3 py-2 font-monospace';
+    badge.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Valid DAG &bull; 0 Cycles (${cur.nodes.length} Courses, ${cur.edges.length} Edges)`;
+  }
+
+  const imp = cur.failure_impact;
+  const directStr = imp.direct_blocked.length ? imp.direct_blocked.join(', ') : 'None (Terminal course)';
+  const downStr = imp.downstream_blocked.length
+    ? imp.downstream_blocked.map(c => `<span class="badge bg-danger bg-opacity-10 text-danger font-monospace me-1 mb-1">${c}</span>`).join('')
+    : '<span class="text-success fw-semibold">0 downstream courses blocked</span>';
+  document.getElementById('uc1ResultBox').innerHTML = `
+    <div class="mb-1"><strong>Direct prerequisite lock:</strong> <span class="font-monospace">${directStr}</span></div>
+    <div class="mb-1"><strong>All downstream blocked (${imp.downstream_blocked.length}):</strong> ${downStr}</div>
+    <div class="font-monospace text-muted">Total degree credits impacted: <strong>${imp.affected_credits}</strong> credits</div>
+  `;
+  document.getElementById('uc1TopoSummary').textContent = `Valid Topo Order: ${cur.topological_sort.order.slice(0, 6).join(' -> ')} ...`;
+
+  // Use Case 2: Study Groups Connected Components
+  const sg = liveGraphPayload.study_groups;
+  const pods = sg.pods || [];
+  if (!pods.length) {
+    document.getElementById('uc2ResultBox').innerHTML = '<div class="text-success">No at-risk clusters under selected filter.</div>';
+  } else {
+    document.getElementById('uc2ResultBox').innerHTML = pods.slice(0, 3).map(p => `
+      <div class="mb-2 pb-2 border-bottom">
+        <div class="d-flex justify-content-between align-items-center">
+          <strong class="text-primary">Study Pod #${p.pod_id} (${p.size} students)</strong>
+          <span class="badge bg-secondary bg-opacity-10 text-dark font-monospace">${p.shared_subjects.join(', ')}</span>
+        </div>
+        <div class="text-muted mt-1">${p.members.slice(0, 4).map(m => `${m.label} (${m.division})`).join(', ')}${p.members.length > 4 ? ` +${p.members.length - 4} more` : ''}</div>
+      </div>
+    `).join('');
+  }
+  document.getElementById('uc2PodSummary').textContent =
+    `${sg.component_count} Component(s) • ${sg.isolated_count} Isolated • ${sg.total_flagged_in_scope} Total Flagged`;
+
+  // Use Case 3: Dijkstra Revision Plan
+  const dij = liveGraphPayload.revision_plan.result;
+  if (dij.reachable) {
+    document.getElementById('uc3ResultBox').innerHTML = `
+      <div class="mb-2"><strong>Optimal Path:</strong></div>
+      <div class="d-flex flex-wrap gap-1 align-items-center mb-2">
+        ${dij.path.map((n, idx) => `${idx > 0 ? '<i class="bi bi-arrow-right text-muted"></i>' : ''}<span class="badge bg-primary font-monospace">${n}</span>`).join('')}
+      </div>
+      <div class="font-monospace text-success fw-bold">Minimum Study Effort: ${dij.total_hours} Hours (via BinaryMinHeap)</div>
+    `;
+    document.getElementById('uc3DistSummary').textContent = `${dij.path.length} topics • ${dij.total_hours}h total`;
+  } else {
+    document.getElementById('uc3ResultBox').innerHTML = '<div class="text-danger fw-semibold">No directed prerequisite path from selected start topic to target topic.</div>';
+    document.getElementById('uc3DistSummary').textContent = 'Unreachable';
+  }
+
+  // Use Case 4: Bipartite Mentor Matching (Cap 3)
+  const mm = liveGraphPayload.mentor_matching.result;
+  document.getElementById('uc4RatioBadge').textContent = `Matched ${mm.total_matched} / ${mm.total_candidates}`;
+  document.getElementById('uc4ResultBox').innerHTML = mm.mentor_loads.slice(0, 4).map(m => `
+    <div class="d-flex justify-content-between align-items-center mb-1">
+      <span><strong>${escapeHtml(m.name)}</strong> <span class="text-muted font-monospace">(${m.subject})</span></span>
+      <span class="badge ${m.assigned >= m.capacity ? 'bg-warning text-dark' : 'bg-success bg-opacity-10 text-success'} font-monospace">${m.assigned} / ${m.capacity}</span>
+    </div>
+  `).join('') + (mm.unmatched_students.length
+    ? `<div class="text-danger font-monospace mt-2">Overflow unmatched: ${mm.unmatched_students.length} student(s) (mentors reached cap 3)</div>`
+    : '<div class="text-success font-monospace mt-2">All candidates accommodated within cap 3!</div>');
+  document.getElementById('uc4OverflowSummary').textContent =
+    `${mm.mentor_loads.length} faculty mentors × cap 3 = ${mm.mentor_loads.length * 3} max slots`;
+}
+
+function getAlgorithmBundle(key) {
+  if (!liveGraphPayload) return null;
+  const cur = liveGraphPayload.curriculum;
+  if (key === 'bfs_impact' || key === 'dfs_impact') {
+    const mode = key === 'dfs_impact' ? 'dfs' : 'bfs';
+    return {
+      nodes: cur.nodes.map(n => ({ id: n.id, label: n.id })),
+      edges: cur.edges,
+      directed: true,
+      layout: 'dag',
+      trace: cur.failure_impact.mode === mode ? cur.failure_impact.trace : cur.failure_impact.trace,
+      pseudocode: cur.failure_impact.pseudocode
+    };
+  }
+  if (key === 'topo_kahn') {
+    return {
+      nodes: cur.nodes.map(n => ({ id: n.id, label: n.id })),
+      edges: cur.edges,
+      directed: true,
+      layout: 'dag',
+      trace: cur.topological_sort.trace,
+      pseudocode: cur.topological_sort.pseudocode
+    };
+  }
+  if (key === 'cycle_dfs') {
+    return {
+      nodes: cur.nodes.map(n => ({ id: n.id, label: n.id })),
+      edges: cur.edges,
+      directed: true,
+      layout: 'dag',
+      trace: cur.cycle_check.trace,
+      pseudocode: cur.cycle_check.pseudocode
+    };
+  }
+  if (key === 'connected_components') {
+    const sg = liveGraphPayload.study_groups;
+    return {
+      nodes: sg.nodes.slice(0, 12).map(n => ({ id: n.id, label: n.label })),
+      edges: sg.edges,
+      directed: false,
+      layout: 'circle',
+      trace: sg.trace,
+      pseudocode: sg.pseudocode
+    };
+  }
+  if (key === 'dijkstra') {
+    const rev = liveGraphPayload.revision_plan;
+    return {
+      nodes: rev.nodes.map(n => ({ id: n.id, label: n.id.replace('_', ' ') })),
+      edges: rev.edges.map(e => ({ from: e.from, to: e.to, label: `${e.hours}h` })),
+      directed: true,
+      layout: 'revision',
+      trace: rev.result.trace,
+      pseudocode: rev.result.pseudocode
+    };
+  }
+  // bipartite_cap3
+  const mm = liveGraphPayload.mentor_matching;
+  return {
+    nodes: [
+      ...mm.students.slice(0, 8).map(s => ({ id: s.id, label: s.name.split(' ')[0], side: 'L' })),
+      ...mm.mentors.map(m => ({ id: m.id, label: m.subject + ' Fac', side: 'R' }))
+    ],
+    edges: mm.edges,
+    directed: true,
+    layout: 'bipartite',
+    trace: mm.result.trace,
+    pseudocode: mm.result.pseudocode
+  };
+}
+
+function computeNodePositions(nodes, layout) {
+  const pos = {};
+  if (layout === 'dag') {
+    const coords = {
+      FPL: [65, 160],
+      RAD: [185, 50], CTC: [320, 50], PLM: [480, 50],
+      DM: [185, 125], LDM: [185, 255],
+      OOP: [300, 215], DS: [330, 130],
+      DBMS: [445, 185], OS: [460, 265],
+      DAA: [480, 115], SE: [570, 215],
+      CAPSTONE: [635, 150]
+    };
+    nodes.forEach((n, idx) => {
+      pos[n.id] = coords[n.id] || [80 + (idx % 5) * 130, 70 + Math.floor(idx / 5) * 90];
+    });
+  } else if (layout === 'revision') {
+    const coords = {
+      ARRAYS: [75, 160],
+      LINKED_LIST: [200, 65], STACKS_QUEUES: [215, 155], HASHING: [200, 250], RECURSION: [325, 65],
+      TREES_BST: [365, 165],
+      HEAPS: [500, 90], SQL_INDEXING: [505, 255], GRAPHS_BFS_DFS: [500, 175],
+      SHORTEST_PATHS: [630, 160]
+    };
+    nodes.forEach((n, idx) => {
+      pos[n.id] = coords[n.id] || [90 + idx * 60, 160];
+    });
+  } else if (layout === 'bipartite') {
+    const lefts = nodes.filter(n => n.side === 'L');
+    const rights = nodes.filter(n => n.side === 'R');
+    lefts.forEach((n, i) => { pos[n.id] = [140, 28 + i * (265 / Math.max(1, lefts.length - 1))]; });
+    rights.forEach((n, i) => { pos[n.id] = [560, 28 + i * (265 / Math.max(1, rights.length - 1))]; });
+  } else {
+    const cx = 350, cy = 160, r = 122;
+    const total = Math.max(1, nodes.length);
+    nodes.forEach((n, i) => {
+      const ang = (2 * Math.PI * i) / total - Math.PI / 2;
+      pos[n.id] = [Math.round(cx + r * Math.cos(ang)), Math.round(cy + r * Math.sin(ang))];
+    });
+  }
+  return pos;
+}
+
+function renderVisualizerFrame() {
+  const bundle = getAlgorithmBundle(activeAlgoKey);
+  if (!bundle) return;
+
+  const total = activeTrace.length;
+  const frame = total ? activeTrace[Math.min(vizIndex, total - 1)] : null;
+  document.getElementById('vizStepCounter').textContent = total ? `Step ${vizIndex + 1} / ${total}` : 'Step 0 / 0';
+
+  if (frame) {
+    document.getElementById('vizMessage').textContent = frame.message;
+    document.getElementById('vizCurrentNode').textContent = frame.current_node || '–';
+    document.getElementById('vizFrontierLabel').textContent = (frame.frontier_label || 'Frontier').toUpperCase();
+    document.getElementById('vizFrontier').textContent = frame.frontier && frame.frontier.length ? frame.frontier.join(', ') : '[]';
+    document.getElementById('vizVisited').textContent = frame.visited && frame.visited.length ? frame.visited.join(' -> ') : '[]';
+  } else {
+    document.getElementById('vizMessage').textContent = 'No trace steps available for current selection.';
+    document.getElementById('vizCurrentNode').textContent = '–';
+    document.getElementById('vizFrontier').textContent = '[]';
+    document.getElementById('vizVisited').textContent = '[]';
+  }
+
+  // Pseudocode Highlight
+  const activeLine = frame ? frame.pseudocode_line : -1;
+  document.getElementById('vizPseudocode').innerHTML = (activePseudocode || []).map((line, i) => {
+    const isLine = (i + 1) === activeLine;
+    return `<div class="px-2 py-1 rounded ${isLine ? 'bg-info text-dark fw-bold' : 'text-light opacity-75'}">${escapeHtml(line)}</div>`;
+  }).join('');
+
+  // Render SVG
+  const svg = document.getElementById('vizSvg');
+  const pos = computeNodePositions(bundle.nodes, bundle.layout);
+  const visitedSet = new Set(frame ? (frame.visited || []) : []);
+  const frontierSet = new Set(frame ? (frame.frontier || []).map(x => String(x).split(':')[0]) : []);
+  const hiEdges = new Set((frame ? (frame.highlighted_edges || []) : []).map(e => `${e[0]}->${e[1]}`));
+  const curr = frame ? frame.current_node : null;
+
+  let html = `
+    <defs>
+      <marker id="vizArrow" markerWidth="7" markerHeight="7" refX="21" refY="3.5" orient="auto">
+        <polygon points="0 0, 7 3.5, 0 7" fill="#94a3b8"/>
+      </marker>
+      <marker id="vizArrowActive" markerWidth="7" markerHeight="7" refX="21" refY="3.5" orient="auto">
+        <polygon points="0 0, 7 3.5, 0 7" fill="#0d9488"/>
+      </marker>
+    </defs>
+  `;
+
+  bundle.edges.forEach(e => {
+    const p1 = pos[e.from];
+    const p2 = pos[e.to];
+    if (!p1 || !p2) return;
+    const isActive = hiEdges.has(`${e.from}->${e.to}`) || (!bundle.directed && hiEdges.has(`${e.to}->${e.from}`));
+    const marker = bundle.directed ? `marker-end="url(#${isActive ? 'vizArrowActive' : 'vizArrow'})"` : '';
+    html += `<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="${isActive ? '#0d9488' : '#cbd5e1'}" stroke-width="${isActive ? '3.5' : '1.8'}" ${marker}/>`;
+    if (e.label) {
+      const mx = (p1[0] + p2[0]) / 2;
+      const my = (p1[1] + p2[1]) / 2 - 4;
+      html += `<text x="${mx}" y="${my}" text-anchor="middle" font-size="9" font-family="IBM Plex Mono, monospace" fill="#475569">${e.label}</text>`;
+    }
+  });
+
+  bundle.nodes.forEach(n => {
+    const p = pos[n.id];
+    if (!p) return;
+    let fill = '#1e293b';
+    let stroke = '#475569';
+    if (curr === n.id) { fill = '#f59e0b'; stroke = '#b45309'; }
+    else if (visitedSet.has(n.id)) { fill = '#0d9488'; stroke = '#0f766e'; }
+    else if (frontierSet.has(n.id)) { fill = '#2563eb'; stroke = '#1d4ed8'; }
+
+    const shortTxt = String(n.label).slice(0, 10);
+    html += `
+      <g>
+        <circle cx="${p[0]}" cy="${p[1]}" r="18" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+        <text x="${p[0]}" y="${p[1] + 4}" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="700" font-family="IBM Plex Mono, monospace">${escapeHtml(shortTxt)}</text>
+      </g>
+    `;
+  });
+
+  svg.innerHTML = html;
+}
+
+function stopPlayback() {
+  if (vizTimer) {
+    clearInterval(vizTimer);
+    vizTimer = null;
+  }
+  const btn = document.getElementById('vizPlayPauseBtn');
+  btn.innerHTML = '<i class="bi bi-play-fill me-1"></i>Play';
+}
+
+function loadVisualizerAlgorithm(key) {
+  stopPlayback();
+  activeAlgoKey = key;
+  document.getElementById('vizAlgoSelect').value = key;
+  if (key === 'bfs_impact' || key === 'dfs_impact') {
+    const mode = key === 'dfs_impact' ? 'dfs' : 'bfs';
+    if (document.getElementById('ucImpactMode').value !== mode) {
+      document.getElementById('ucImpactMode').value = mode;
+      fetchLiveGraphs();
+      return;
+    }
+  }
+  const bundle = getAlgorithmBundle(key);
+  if (!bundle) return;
+  activeTrace = bundle.trace || [];
+  activePseudocode = bundle.pseudocode || [];
+  vizIndex = 0;
+  renderVisualizerFrame();
+}
+
+function renderRepresentation() {
+  if (!liveGraphPayload || !liveGraphPayload.representation) return;
+  const rep = liveGraphPayload.representation;
+  const mem = rep.memory;
+  document.getElementById('repV').textContent = rep.V;
+  document.getElementById('repE').textContent = `${rep.E} (${rep.density_pct}%)`;
+  document.getElementById('repListMem').textContent = `${mem.adj_list_bytes} B`;
+  document.getElementById('repListFormula').textContent = mem.adj_list_formula;
+  document.getElementById('repMatMem').textContent = `${mem.adj_matrix_bytes} B`;
+  document.getElementById('repMatFormula').textContent = `${mem.adj_matrix_formula} (${mem.savings_pct}% saved by list)`;
+
+  // Adj List
+  const entries = Object.entries(rep.adj_list || {});
+  document.getElementById('adjListRender').innerHTML = entries.map(([u, nbrs]) => {
+    const rhs = nbrs.length
+      ? nbrs.map(nb => `<span class="badge bg-white text-dark border me-1">${escapeHtml(nb.to)}${rep.weighted ? ':' + nb.weight : ''}</span>`).join('')
+      : '<span class="text-muted">∅ (sink)</span>';
+    return `<div class="mb-1"><strong>${escapeHtml(u)}</strong> &rarr; ${rhs}</div>`;
+  }).join('');
+
+  // Adj Matrix
+  const nodes = rep.nodes || [];
+  const mat = rep.adj_matrix || [];
+  const ths = nodes.map(n => `<th class="text-center" style="font-size:0.68rem;">${escapeHtml(String(n).slice(0, 6))}</th>`).join('');
+  const rows = mat.map((r, i) => {
+    const tds = r.map(v => `<td class="text-center ${v ? 'bg-success bg-opacity-10 fw-bold text-success' : 'text-muted opacity-50'}">${v}</td>`).join('');
+    return `<tr><th style="font-size:0.68rem;">${escapeHtml(String(nodes[i]).slice(0, 6))}</th>${tds}</tr>`;
+  }).join('');
+  document.getElementById('adjMatrixRender').innerHTML = `
+    <table class="table table-sm table-bordered mb-0 font-monospace" style="font-size:0.72rem;">
+      <thead class="table-light"><tr><th></th>${ths}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+// Event Wiring
+document.querySelectorAll('.basic-concept-btn').forEach(btn => {
+  btn.addEventListener('click', () => selectBasicConcept(btn.dataset.concept));
 });
 
-document.getElementById('btnShowDfs').addEventListener('click', () => {
-  highlightEdges(['e-fpl-ds', 'e-ds-daa', 'e-daa-cap', 'e-fpl-dm', 'e-fpl-coa']);
-  const order = graphData ? graphData.dfs_order.join(' → ') : 'FPL → DS → DAA → CAPSTONE → DM → COA';
-  document.getElementById('dagOutputBox').innerHTML = `<strong>DFS &amp; 3-Color Cycle Check:</strong> ${order} (0 Back-Edges)`;
+['ucFailCourse', 'ucImpactMode', 'ucStudyDiv', 'ucStudyThresh', 'ucRevStart', 'ucRevTarget', 'ucMentorDiv', 'reprGraphSelect'].forEach(id => {
+  document.getElementById(id).addEventListener('change', fetchLiveGraphs);
 });
 
-document.getElementById('btnShowDijkstra').addEventListener('click', () => {
-  highlightEdges(['e-fpl-ds', 'e-ds-daa', 'e-daa-cap']);
-  const path = graphData ? graphData.remediation_path_to_capstone.join(' → ') : 'FPL → DS → DAA → CAPSTONE';
-  document.getElementById('dagOutputBox').innerHTML = `<strong>Dijkstra Shortest Remedial Route:</strong> ${path}`;
+document.querySelectorAll('.load-viz-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    loadVisualizerAlgorithm(btn.dataset.algo);
+    document.getElementById('visualizerSection').scrollIntoView({ behavior: 'smooth' });
+  });
 });
+
+document.getElementById('vizAlgoSelect').addEventListener('change', e => loadVisualizerAlgorithm(e.target.value));
+document.getElementById('vizResetBtn').addEventListener('click', () => { stopPlayback(); vizIndex = 0; renderVisualizerFrame(); });
+document.getElementById('vizPrevBtn').addEventListener('click', () => { stopPlayback(); if (vizIndex > 0) vizIndex--; renderVisualizerFrame(); });
+document.getElementById('vizNextBtn').addEventListener('click', () => { stopPlayback(); if (vizIndex < activeTrace.length - 1) vizIndex++; renderVisualizerFrame(); });
+
+document.getElementById('vizPlayPauseBtn').addEventListener('click', () => {
+  if (vizTimer) {
+    stopPlayback();
+    return;
+  }
+  if (!activeTrace.length) return;
+  if (vizIndex >= activeTrace.length - 1) vizIndex = 0;
+  const speed = parseInt(document.getElementById('vizSpeedSelect').value, 10) || 700;
+  document.getElementById('vizPlayPauseBtn').innerHTML = '<i class="bi bi-pause-fill me-1"></i>Pause';
+  vizTimer = setInterval(() => {
+    if (vizIndex < activeTrace.length - 1) {
+      vizIndex++;
+      renderVisualizerFrame();
+    } else {
+      stopPlayback();
+    }
+  }, speed);
+});
+
+document.getElementById('refreshGraphsBtn').addEventListener('click', fetchLiveGraphs);
 
 document.addEventListener('DOMContentLoaded', async () => {
-  try {
-    const res = await apiFetch('/api/dsa/graph-analysis');
-    if (res.status === 'success') {
-      graphData = res;
-      document.getElementById('mstTotalCost').textContent = `${res.mentoring_mst_cost} pts`;
-      const pairs = res.mentoring_pairs || [];
-      const container = document.getElementById('mentoringPairsList');
-      if (pairs.length > 0) {
-        container.innerHTML = pairs.map((p, idx) => `
-          <div class="p-2 rounded bg-light border d-flex justify-content-between align-items-center small">
-            <div>
-              <div class="fw-bold">${p.mentor} <span class="text-success font-monospace">(${p.mentor_score}%)</span></div>
-              <div class="text-muted">Mentors &rarr; <strong>${p.mentee}</strong> <span class="text-danger font-monospace">(${p.mentee_score}%)</span></div>
-            </div>
-            <span class="badge bg-info bg-opacity-10 text-info font-monospace">Bridge ${idx + 1}</span>
-          </div>
-        `).join('');
-      }
-    }
-  } catch (e) { console.error(e); }
+  selectBasicConcept('node');
+  await syncDivisionSelects([
+    { id: 'ucStudyDiv', includeAll: true },
+    { id: 'ucMentorDiv', includeAll: true }
+  ]);
+  fetchLiveGraphs();
 });
 </script>
 {% endblock %}

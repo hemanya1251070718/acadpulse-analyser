@@ -52,12 +52,40 @@
 
       <nav aria-label="Primary Navigation">
         <ul class="lp-nav-links">
+          <li><span class="lp-nav-group-pill">Product</span></li>
           <li><a href="/" class="active">Overview</a></li>
           <li><a href="/cohort">Cohort</a></li>
-          <li><a href="/assessments">Assessments &amp; Attendance</a></li>
+          <li><a href="/assessments">Assessments</a></li>
           <li><a href="/remedial-radar">Early Warning</a></li>
           <li><a href="/result-analysis">Result Analysis</a></li>
           <li><a href="/student-profile">Report Card</a></li>
+          <li><span class="lp-nav-divider" aria-hidden="true"></span></li>
+          <li class="dropdown">
+            <button class="lp-dsalab-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-cpu-fill"></i> DSA Lab
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2 p-2" style="min-width: 260px;">
+              <li><h6 class="dropdown-header font-monospace text-uppercase" style="font-size:0.7rem;">DSA Lab &amp; Course Demos</h6></li>
+              <li>
+                <a class="dropdown-item rounded py-2" href="/curriculum-graph">
+                  <div class="fw-bold"><i class="bi bi-diagram-3-fill me-2 text-info"></i>Graphs in AcadPulse</div>
+                  <div class="small opacity-75">Topo Sort, Cycles, BFS/DFS, Dijkstra, Bipartite</div>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item rounded py-2" href="/dsa-workbench">
+                  <div class="fw-bold"><i class="bi bi-terminal-fill me-2 text-primary"></i>DSA Workbench</div>
+                  <div class="small opacity-75">Heapsort, Hashing, BST &amp; Stack Evaluator</div>
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item rounded py-2" href="/syllabus-coverage">
+                  <div class="fw-bold"><i class="bi bi-grid-3x3-gap-fill me-2 text-success"></i>40/40 Syllabus Matrix</div>
+                  <div class="small opacity-75">Complete DS Syllabus Coverage Map</div>
+                </a>
+              </li>
+            </ul>
+          </li>
         </ul>
       </nav>
 
@@ -92,6 +120,7 @@
           <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
       </div>
+      <div class="lp-mobile-group-label">Product</div>
       <ul class="lp-mobile-list">
         <li><a href="/">Overview <i class="bi bi-chevron-right"></i></a></li>
         <li><a href="/cohort">Cohort &amp; Rankings <i class="bi bi-arrow-up-right"></i></a></li>
@@ -99,6 +128,12 @@
         <li><a href="/remedial-radar">Early Warning Interventions <i class="bi bi-arrow-up-right"></i></a></li>
         <li><a href="/result-analysis">Department Result Analysis <i class="bi bi-arrow-up-right"></i></a></li>
         <li><a href="/student-profile">Student Report Card <i class="bi bi-arrow-up-right"></i></a></li>
+      </ul>
+      <div class="lp-mobile-group-label">DSA Lab</div>
+      <ul class="lp-mobile-list">
+        <li><a href="/curriculum-graph">Graphs in AcadPulse <i class="bi bi-diagram-3"></i></a></li>
+        <li><a href="/dsa-workbench">DSA Workbench <i class="bi bi-terminal"></i></a></li>
+        <li><a href="/syllabus-coverage">40/40 Syllabus Matrix <i class="bi bi-grid"></i></a></li>
       </ul>
       <a href="/cohort" class="lp-btn lp-btn-primary">
         <span>Open Cohort Console</span>
@@ -326,10 +361,10 @@
         </div>
 
         <div>
-          <h4>Architecture Appendix</h4>
+          <h4>DSA Lab</h4>
           <ul class="lp-footer-links">
+            <li><a href="/curriculum-graph">Graphs in AcadPulse</a></li>
             <li><a href="/dsa-workbench">DSA Workbench</a></li>
-            <li><a href="/curriculum-graph">Curriculum DAG</a></li>
             <li><a href="/syllabus-coverage">40/40 Syllabus Matrix</a></li>
           </ul>
         </div>
