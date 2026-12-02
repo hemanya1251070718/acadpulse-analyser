@@ -50,11 +50,6 @@
       <i class="bi bi-pyramid me-1"></i> Unit 5: Priority Heaps
     </button>
   </li>
-  <li class="nav-item" role="presentation">
-    <button class="nav-link" id="unit6-tab" data-bs-toggle="pill" data-bs-target="#unit6" type="button" role="tab">
-      <i class="bi bi-share me-1"></i> Unit 6: Graphs &amp; MST
-    </button>
-  </li>
 </ul>
 
 <div class="tab-content" id="dsaTabsContent">
@@ -281,20 +276,6 @@
       </div>
     </div>
   </div>
-
-  <!-- UNIT 6: Graphs & MST -->
-  <div class="tab-pane fade" id="unit6" role="tabpanel">
-    <div class="game-card">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h6 class="fw-bold mb-0"><i class="bi bi-share me-2 text-info"></i>Curriculum DAG &amp; Peer Mentoring MST</h6>
-        <a href="/curriculum-graph" class="btn btn-primary btn-sm">Open Interactive Graph Tab &rarr;</a>
-      </div>
-      <p class="small text-muted mb-3">
-        Runs BFS/DFS cycle detection across course prerequisites and pairs top performers with struggling students using Kruskal's MST.
-      </p>
-      <div id="graphSummaryBox" class="p-3 rounded bg-light border font-monospace small">Loading live graph analysis...</div>
-    </div>
-  </div>
 </div>
 {% endblock %}
 
@@ -419,25 +400,20 @@ async function runHeapExtract() {
 }
 document.getElementById('runHeapExtractBtn').addEventListener('click', runHeapExtract);
 
-// Load initial live data for Unit 3 DEPQ, Unit 5 Heap, Unit 6 Graph
+// Load initial live data for Unit 3 DEPQ and Unit 5 Heap
 document.addEventListener('DOMContentLoaded', async () => {
   try {
-    const sum = await apiFetch('/api/dashboard/summary');
-    if (sum.status === 'success') {
-      const top = sum.data.toppers.map(s => `${s.name} (${s.composite_score}%)`).join(', ');
-      const low = sum.data.at_risk.map(s => `${s.name} (${s.composite_score}%)`).join(', ');
+    const cohRes = await apiFetch('/api/cohort', {
+      method: 'POST',
+      body: JSON.stringify({ subject: 'ALL', algorithm: 'heapsort' })
+    });
+    if (cohRes.status === 'success' && cohRes.data && cohRes.data.cohort) {
+      const list = cohRes.data.cohort;
+      const top = list.slice(0, 3).map(s => `${s.name} (${s.composite_score}%)`).join(', ');
+      const low = list.slice(-3).reverse().map(s => `${s.name} (${s.composite_score}%)`).join(', ');
       document.getElementById('depqLiveBox').innerHTML = `
         <div><strong class="text-success">MAX (Toppers):</strong> ${top}</div>
         <div class="mt-1"><strong class="text-danger">MIN (Needs Support):</strong> ${low}</div>
-      `;
-    }
-    const gr = await apiFetch('/api/dsa/graph-analysis');
-    if (gr.status === 'success') {
-      document.getElementById('graphSummaryBox').innerHTML = `
-        <div><strong>Cycle Check:</strong> ${gr.has_circular_prerequisite ? 'Cycle Detected' : '0 Cycles (Valid DAG)'}</div>
-        <div><strong>BFS Order:</strong> ${gr.bfs_order.join(' → ')}</div>
-        <div><strong>Shortest Remedial Path:</strong> ${gr.remediation_path_to_capstone.join(' → ')}</div>
-        <div><strong>Peer Mentoring MST Cost:</strong> ${gr.mentoring_mst_cost}</div>
       `;
     }
     runHeapExtract();

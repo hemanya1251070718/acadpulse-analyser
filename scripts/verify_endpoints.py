@@ -21,7 +21,6 @@ def verify_all(base_url="https://acadpulse-analyser.vercel.app"):
         ("GET", "/remedial-radar"),
         ("GET", "/result-analysis"),
         ("GET", "/dsa-workbench"),
-        ("GET", "/curriculum-graph"),
         ("GET", "/syllabus-coverage"),
         ("GET", "/api/dashboard/summary"),
         ("GET", "/api/students/list"),
@@ -57,8 +56,6 @@ def verify_all(base_url="https://acadpulse-analyser.vercel.app"):
             "ese": 45.0
         }),
         ("GET", "/api/dsa/sparse-matrix"),
-        ("GET", "/api/dsa/graph-analysis"),
-        ("GET", "/api/graphs/overview"),
         ("GET", "/api/courses"),
         ("GET", "/api/dsa/scheduler"),
         ("GET", "/api/dsa/josephus?n=7&k=3"),

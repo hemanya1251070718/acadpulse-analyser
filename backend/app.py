@@ -71,10 +71,6 @@ def remedial_radar_page():
 def dsa_workbench_page():
     return render_template("dsa_workbench.html")
 
-@app.route("/curriculum-graph")
-def curriculum_graph_page():
-    return render_template("curriculum_graph.html")
-
 @app.route("/syllabus-coverage")
 def syllabus_coverage_page():
     return render_template("syllabus_matrix.html")

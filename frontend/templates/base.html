@@ -61,17 +61,11 @@
           <li><a href="/student-profile" class="{% if request.path == '/student-profile' %}active{% endif %}">Report Card</a></li>
           <li><span class="lp-nav-divider" aria-hidden="true"></span></li>
           <li class="dropdown">
-            <button class="lp-dsalab-btn dropdown-toggle {% if request.path in ('/curriculum-graph', '/dsa-workbench', '/syllabus-coverage') %}active{% endif %}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <button class="lp-dsalab-btn dropdown-toggle {% if request.path in ('/dsa-workbench', '/syllabus-coverage') %}active{% endif %}" type="button" data-bs-toggle="dropdown" aria-expanded="false">
               <i class="bi bi-cpu-fill"></i> DSA Lab
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-2 p-2" style="min-width: 260px;">
               <li><h6 class="dropdown-header font-monospace text-uppercase" style="font-size:0.7rem;">DSA Lab &amp; Course Demos</h6></li>
-              <li>
-                <a class="dropdown-item rounded py-2 {% if request.path == '/curriculum-graph' %}active{% endif %}" href="/curriculum-graph">
-                  <div class="fw-bold"><i class="bi bi-diagram-3-fill me-2 text-info"></i>Graphs in AcadPulse</div>
-                  <div class="small opacity-75">Topo Sort, Cycles, BFS/DFS, Dijkstra, Bipartite</div>
-                </a>
-              </li>
               <li>
                 <a class="dropdown-item rounded py-2 {% if request.path == '/dsa-workbench' %}active{% endif %}" href="/dsa-workbench">
                   <div class="fw-bold"><i class="bi bi-terminal-fill me-2 text-primary"></i>DSA Workbench</div>
@@ -127,7 +121,6 @@
       </ul>
       <div class="lp-mobile-group-label">DSA Lab</div>
       <ul class="lp-mobile-list">
-        <li><a href="/curriculum-graph">Graphs in AcadPulse <i class="bi bi-diagram-3"></i></a></li>
         <li><a href="/dsa-workbench">DSA Workbench <i class="bi bi-terminal"></i></a></li>
         <li><a href="/syllabus-coverage">40/40 Syllabus Matrix <i class="bi bi-grid"></i></a></li>
       </ul>
@@ -227,7 +220,6 @@
         <div>
           <h4>DSA Lab</h4>
           <ul class="lp-footer-links">
-            <li><a href="/curriculum-graph">Graphs in AcadPulse</a></li>
             <li><a href="/dsa-workbench">DSA Workbench</a></li>
             <li><a href="/syllabus-coverage">40/40 Syllabus Matrix</a></li>
           </ul>
