@@ -265,6 +265,7 @@ document.getElementById('saveStudentBtn').addEventListener('click', async () => 
   });
 
   if (res.status === 'success') {
+    if (typeof AcadPulseStore !== 'undefined') AcadPulseStore.recordAdd(data);
     showToast('Cadet enrolled successfully', 'success');
     bootstrap.Modal.getInstance(document.getElementById('addStudentModal')).hide();
     form.reset();
@@ -301,6 +302,7 @@ document.getElementById('updateStudentBtn').addEventListener('click', async () =
   });
 
   if (res.status === 'success') {
+    if (typeof AcadPulseStore !== 'undefined') AcadPulseStore.recordUpdate(prn, data);
     showToast('Cadet record updated', 'success');
     bootstrap.Modal.getInstance(document.getElementById('editStudentModal')).hide();
     loadStudents();
@@ -313,6 +315,7 @@ async function deleteStudent(prn) {
   if (!confirm(`Are you sure you want to remove cadet ${prn}?`)) return;
   const res = await apiFetch(`/api/students/delete/${prn}`, { method: 'POST' });
   if (res.status === 'success') {
+    if (typeof AcadPulseStore !== 'undefined') AcadPulseStore.recordDelete(prn);
     showToast('Cadet deleted', 'warning');
     loadStudents();
   } else {

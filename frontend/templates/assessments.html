@@ -16,6 +16,9 @@
       <p class="mb-0 small text-muted">Record and update continuous assessment marks across MSE (30), ESE (50), Lab (20), and Project (20).</p>
     </div>
     <div class="d-flex gap-2">
+      <button class="btn btn-outline-light btn-sm" id="resetEditsBtn" title="Reset locally saved edits back to default cohort">
+        <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Edits
+      </button>
       <button class="btn btn-primary btn-sm" id="batchSaveBtn">
         <i class="bi bi-floppy2-fill me-1"></i> Commit All Marks
       </button>
@@ -101,29 +104,33 @@ function renderMarksTable() {
 
   tbody.innerHTML = filtered.map(s => {
     const m = (s.marks && s.marks[course]) || { mse: 0, ese: 0, lab: 0, proj: 0 };
+    const mseVal = Math.round((Number(m.mse) || 0) * 10) / 10;
+    const eseVal = Math.round((Number(m.ese) || 0) * 10) / 10;
+    const labVal = Math.round((Number(m.lab) || 0) * 10) / 10;
+    const projVal = Math.round((Number(m.proj) || 0) * 10) / 10;
     return `
       <tr data-prn="${s.prn}">
         <td><code class="font-monospace text-info">${s.prn}</code></td>
         <td><strong class="text-white">${s.roll_no || '–'}</strong></td>
         <td>
-          <div class="fw-bold text-white">${s.name}</div>
+          <div class="fw-bold text-white"><a href="/student-profile?prn=${s.prn}" class="text-decoration-none text-dark">${s.name}</a></div>
           <div class="small text-muted font-monospace">Div ${s.division} &bull; ${s.batch || 'A1'}</div>
         </td>
         <td>
-          <input type="number" step="0.5" min="0" max="30" class="form-control form-control-sm font-monospace text-center marks-input"
-                 data-prn="${s.prn}" data-field="mse" value="${m.mse}">
+          <input type="number" step="0.1" min="0" max="30" class="form-control form-control-sm font-monospace text-center marks-input"
+                 data-prn="${s.prn}" data-field="mse" value="${mseVal}">
         </td>
         <td>
-          <input type="number" step="0.5" min="0" max="50" class="form-control form-control-sm font-monospace text-center marks-input"
-                 data-prn="${s.prn}" data-field="ese" value="${m.ese}">
+          <input type="number" step="0.1" min="0" max="50" class="form-control form-control-sm font-monospace text-center marks-input"
+                 data-prn="${s.prn}" data-field="ese" value="${eseVal}">
         </td>
         <td>
-          <input type="number" step="0.5" min="0" max="20" class="form-control form-control-sm font-monospace text-center marks-input"
-                 data-prn="${s.prn}" data-field="lab" value="${m.lab}">
+          <input type="number" step="0.1" min="0" max="20" class="form-control form-control-sm font-monospace text-center marks-input"
+                 data-prn="${s.prn}" data-field="lab" value="${labVal}">
         </td>
         <td>
-          <input type="number" step="0.5" min="0" max="20" class="form-control form-control-sm font-monospace text-center marks-input"
-                 data-prn="${s.prn}" data-field="proj" value="${m.proj}">
+          <input type="number" step="0.1" min="0" max="20" class="form-control form-control-sm font-monospace text-center marks-input"
+                 data-prn="${s.prn}" data-field="proj" value="${projVal}">
         </td>
         <td class="text-end">
           <button class="btn btn-sm btn-outline-primary save-single-btn" data-prn="${s.prn}">
@@ -139,13 +146,24 @@ function renderMarksTable() {
   });
 }
 
+function clampMark(val, maxCap) {
+  const num = parseFloat(val);
+  if (Number.isNaN(num) || num < 0) return 0;
+  return Math.round(Math.min(maxCap, num) * 10) / 10;
+}
+
 async function saveSingleStudent(prn) {
   const course = document.getElementById('courseSelect').value;
   const row = document.querySelector(`tr[data-prn="${prn}"]`);
-  const mse = parseFloat(row.querySelector('[data-field="mse"]').value) || 0;
-  const ese = parseFloat(row.querySelector('[data-field="ese"]').value) || 0;
-  const lab = parseFloat(row.querySelector('[data-field="lab"]').value) || 0;
-  const proj = parseFloat(row.querySelector('[data-field="proj"]').value) || 0;
+  const mse = clampMark(row.querySelector('[data-field="mse"]').value, 30);
+  const ese = clampMark(row.querySelector('[data-field="ese"]').value, 50);
+  const lab = clampMark(row.querySelector('[data-field="lab"]').value, 20);
+  const proj = clampMark(row.querySelector('[data-field="proj"]').value, 20);
+
+  row.querySelector('[data-field="mse"]').value = mse;
+  row.querySelector('[data-field="ese"]').value = ese;
+  row.querySelector('[data-field="lab"]').value = lab;
+  row.querySelector('[data-field="proj"]').value = proj;
 
   const payload = {
     marks: {
@@ -153,13 +171,23 @@ async function saveSingleStudent(prn) {
     }
   };
 
+  // Update in-memory list & shared browser store immediately
+  const st = currentStudents.find(s => String(s.prn) === String(prn));
+  if (st) {
+    st.marks = st.marks || {};
+    st.marks[course] = { mse, ese, lab, proj };
+  }
+  if (typeof AcadPulseStore !== 'undefined') {
+    AcadPulseStore.recordUpdate(prn, payload);
+  }
+
   const res = await apiFetch(`/api/students/update/${prn}`, {
     method: 'POST',
     body: JSON.stringify(payload)
   });
 
   if (res.status === 'success') {
-    showToast(`Marks for PRN ${prn} committed`, 'success');
+    showToast(`Marks for PRN ${prn} saved & synced across all tabs`, 'success');
   } else {
     showToast(res.message, 'danger');
   }
@@ -168,20 +196,46 @@ async function saveSingleStudent(prn) {
 document.getElementById('batchSaveBtn').addEventListener('click', async () => {
   const rows = document.querySelectorAll('#marksTable tbody tr[data-prn]');
   const course = document.getElementById('courseSelect').value;
+  const updates = [];
 
   for (const row of rows) {
     const prn = row.dataset.prn;
-    const mse = parseFloat(row.querySelector('[data-field="mse"]').value) || 0;
-    const ese = parseFloat(row.querySelector('[data-field="ese"]').value) || 0;
-    const lab = parseFloat(row.querySelector('[data-field="lab"]').value) || 0;
-    const proj = parseFloat(row.querySelector('[data-field="proj"]').value) || 0;
+    const mse = clampMark(row.querySelector('[data-field="mse"]').value, 30);
+    const ese = clampMark(row.querySelector('[data-field="ese"]').value, 50);
+    const lab = clampMark(row.querySelector('[data-field="lab"]').value, 20);
+    const proj = clampMark(row.querySelector('[data-field="proj"]').value, 20);
 
-    await apiFetch(`/api/students/update/${prn}`, {
-      method: 'POST',
-      body: JSON.stringify({ marks: { [course]: { mse, ese, lab, proj } } })
-    });
+    const st = currentStudents.find(s => String(s.prn) === String(prn));
+    if (st) {
+      st.marks = st.marks || {};
+      st.marks[course] = { mse, ese, lab, proj };
+    }
+
+    updates.push({ prn, marks: { [course]: { mse, ese, lab, proj } } });
   }
-  showToast('All cadet marks committed successfully!', 'success');
+
+  if (typeof AcadPulseStore !== 'undefined') {
+    AcadPulseStore.recordBatchUpdate(updates);
+  }
+
+  const res = await apiFetch('/api/students/batch-update', {
+    method: 'POST',
+    body: JSON.stringify({ updates })
+  });
+
+  if (res.status === 'success') {
+    showToast('All student marks committed & synced across all tabs!', 'success');
+    loadMarks();
+  } else {
+    showToast(res.message, 'danger');
+  }
+});
+
+document.getElementById('resetEditsBtn').addEventListener('click', () => {
+  if (typeof AcadPulseStore !== 'undefined') {
+    AcadPulseStore.clearAll();
+  }
+  showToast('Cleared browser overrides. Reloading marks from server.', 'info');
   loadMarks();
 });
 

@@ -58,6 +58,13 @@ def student_update(prn):
     ok, msg = DataManager.update(prn, payload)
     return jsonify({"status": "success" if ok else "error", "message": msg})
 
+@api.route("/students/batch-update", methods=["POST"])
+def student_batch_update():
+    payload = request.get_json() or {}
+    updates = payload.get("updates", [])
+    ok, msg = DataManager.batch_update(updates)
+    return jsonify({"status": "success" if ok else "error", "message": msg})
+
 @api.route("/students/delete/<prn>", methods=["POST", "DELETE"])
 def student_delete(prn):
     ok, msg = DataManager.delete(prn)

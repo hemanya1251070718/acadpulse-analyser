@@ -14,11 +14,107 @@ function showToast(message, type = 'primary') {
   toast.show();
 }
 
+// Shared local delta store so edits sync instantly across all tabs & serverless instances
+const AcadPulseStore = {
+  KEY: 'acadpulse_patch_v1',
+  _read() {
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      if (!raw) return { updated: {}, added: {}, deleted: [] };
+      const parsed = JSON.parse(raw);
+      return {
+        updated: parsed.updated || {},
+        added: parsed.added || {},
+        deleted: Array.isArray(parsed.deleted) ? parsed.deleted : []
+      };
+    } catch {
+      return { updated: {}, added: {}, deleted: [] };
+    }
+  },
+  _write(patch) {
+    try {
+      localStorage.setItem(this.KEY, JSON.stringify(patch));
+    } catch (e) {
+      console.warn('AcadPulseStore write failed:', e);
+    }
+  },
+  _mergeFields(target, fields) {
+    for (const [k, v] of Object.entries(fields || {})) {
+      if (k === 'marks' && v && typeof v === 'object') {
+        target.marks = target.marks || {};
+        for (const [sub, m] of Object.entries(v)) {
+          target.marks[sub] = { ...(target.marks[sub] || {}), ...m };
+        }
+      } else {
+        target[k] = v;
+      }
+    }
+  },
+  recordUpdate(prn, fields) {
+    const key = String(prn);
+    const patch = this._read();
+    if (patch.added[key]) {
+      this._mergeFields(patch.added[key], fields);
+    } else {
+      patch.updated[key] = patch.updated[key] || {};
+      this._mergeFields(patch.updated[key], fields);
+    }
+    this._write(patch);
+  },
+  recordBatchUpdate(updates) {
+    const patch = this._read();
+    for (const item of updates || []) {
+      const key = String(item.prn || '');
+      if (!key) continue;
+      const fields = { ...item };
+      delete fields.prn;
+      if (patch.added[key]) {
+        this._mergeFields(patch.added[key], fields);
+      } else {
+        patch.updated[key] = patch.updated[key] || {};
+        this._mergeFields(patch.updated[key], fields);
+      }
+    }
+    this._write(patch);
+  },
+  recordAdd(student) {
+    const key = String(student.prn || '');
+    if (!key) return;
+    const patch = this._read();
+    patch.deleted = patch.deleted.filter(d => String(d) !== key);
+    patch.added[key] = student;
+    this._write(patch);
+  },
+  recordDelete(prn) {
+    const key = String(prn);
+    const patch = this._read();
+    delete patch.added[key];
+    delete patch.updated[key];
+    if (!patch.deleted.includes(key)) patch.deleted.push(key);
+    this._write(patch);
+  },
+  clearAll() {
+    try { localStorage.removeItem(this.KEY); } catch {}
+  },
+  hasEdits() {
+    const p = this._read();
+    return Object.keys(p.updated).length > 0 || Object.keys(p.added).length > 0 || p.deleted.length > 0;
+  },
+  getHeader() {
+    if (!this.hasEdits()) return null;
+    return JSON.stringify(this._read());
+  }
+};
+
 async function apiFetch(url, options = {}) {
   try {
+    const patchHeader = AcadPulseStore.getHeader();
+    const extraHeaders = patchHeader ? { 'X-AcadPulse-Patch': patchHeader } : {};
     const res = await fetch(url, {
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
+        ...extraHeaders,
         ...(options.headers || {})
       },
       ...options

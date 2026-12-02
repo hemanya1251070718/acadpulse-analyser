@@ -84,7 +84,12 @@ function initScrollReveals() {
 
 async function hydrateLiveCohortData() {
   try {
-    const res = await fetch('/api/dashboard/summary');
+    const headers = {};
+    try {
+      const rawPatch = localStorage.getItem('acadpulse_patch_v1');
+      if (rawPatch) headers['X-AcadPulse-Patch'] = rawPatch;
+    } catch {}
+    const res = await fetch('/api/dashboard/summary', { cache: 'no-store', headers });
     if (!res.ok) return;
     const json = await res.json();
     if (json.status !== 'success' || !json.data) return;
