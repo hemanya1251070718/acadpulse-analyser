@@ -6,6 +6,11 @@ import json
 import os
 import shutil
 
+try:
+    from courses_config import DIVISIONS, DEFAULT_MARK_TEMPLATE, COURSE_KEYS
+except ImportError:
+    from backend.courses_config import DIVISIONS, DEFAULT_MARK_TEMPLATE, COURSE_KEYS
+
 BASE_DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 BASE_DATA_FILE = os.path.join(BASE_DATA_DIR, "students.json")
 BASE_AUDIT_FILE = os.path.join(BASE_DATA_DIR, "audit_logs.json")
@@ -113,12 +118,10 @@ class DataManager:
                 for prn, s_obj in added.items():
                     if str(prn) not in existing_prns and str(prn) not in deleted:
                         rec = copy.deepcopy(s_obj)
-                        if "marks" not in rec:
-                            rec["marks"] = {
-                                "DS": {"mse": 0, "ese": 0, "lab": 0, "proj": 0},
-                                "COA": {"mse": 0, "ese": 0, "lab": 0, "proj": 0},
-                                "DM": {"mse": 0, "ese": 0, "lab": 0, "proj": 0},
-                            }
+                        rec.setdefault("marks", {})
+                        for ck in COURSE_KEYS:
+                            if ck not in rec["marks"]:
+                                rec["marks"][ck] = copy.deepcopy(DEFAULT_MARK_TEMPLATE[ck])
                         students.append(rec)
                         existing_prns.add(str(prn))
 
@@ -147,7 +150,7 @@ class DataManager:
 
     @classmethod
     def get_divisions(cls):
-        base_divs = ["A", "B"]
+        base_divs = list(DIVISIONS)
         students = cls.get_all()
         seen = set(base_divs)
         ordered = list(base_divs)
@@ -225,12 +228,10 @@ class DataManager:
         if any(str(s.get("prn")) == str(student_dict.get("prn")) for s in students):
             return False, "Student with this PRN already exists"
 
-        if "marks" not in student_dict:
-            student_dict["marks"] = {
-                "DS": {"mse": 0, "ese": 0, "lab": 0, "proj": 0},
-                "COA": {"mse": 0, "ese": 0, "lab": 0, "proj": 0},
-                "DM": {"mse": 0, "ese": 0, "lab": 0, "proj": 0},
-            }
+        student_dict.setdefault("marks", {})
+        for ck in COURSE_KEYS:
+            if ck not in student_dict["marks"]:
+                student_dict["marks"][ck] = copy.deepcopy(DEFAULT_MARK_TEMPLATE[ck])
         students.append(student_dict)
         cls._save(students)
         return True, "Student added successfully"
@@ -311,19 +312,22 @@ class DataManager:
         students = cls.get_all()
         output = io.StringIO()
         writer = csv.writer(output)
-        writer.writerow(["PRN", "RollNo", "Name", "Division", "Batch", "Attendance", "DS_MSE", "DS_ESE", "DS_LAB", "DS_PROJ"])
+        header = ["PRN", "RollNo", "Name", "Division", "Batch", "Attendance"]
+        for ck in COURSE_KEYS:
+            header.extend([f"{ck}_MSE", f"{ck}_ESE", f"{ck}_LAB", f"{ck}_PROJ"])
+        writer.writerow(header)
         for s in students:
-            ds = s.get("marks", {}).get("DS", {})
-            writer.writerow([
+            row = [
                 s.get("prn", ""),
                 s.get("roll_no", ""),
                 s.get("name", ""),
                 s.get("division", ""),
                 s.get("batch", ""),
                 s.get("attendance", 0),
-                ds.get("mse", 0),
-                ds.get("ese", 0),
-                ds.get("lab", 0),
-                ds.get("proj", 0),
-            ])
+            ]
+            marks = s.get("marks", {})
+            for ck in COURSE_KEYS:
+                cm = marks.get(ck, {})
+                row.extend([cm.get("mse", 0), cm.get("ese", 0), cm.get("lab", 0), cm.get("proj", 0)])
+            writer.writerow(row)
         return output.getvalue()

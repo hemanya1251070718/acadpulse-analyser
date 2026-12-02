@@ -108,10 +108,14 @@
           <h6 class="fw-bold mb-0"><i class="bi bi-sliders me-2 text-info"></i>Target Grade &amp; Rank Simulator</h6>
           <div class="small text-muted">Adjust expected exam or lab marks to preview updated score, SGPA, and class rank.</div>
         </div>
-        <select id="simSubjectSelect" class="form-select form-select-sm font-monospace" style="max-width: 190px;">
-          <option value="DS">CS201 - Data Structures</option>
-          <option value="COA">CS202 - COA</option>
-          <option value="DM">CS203 - Discrete Math</option>
+        <select id="simSubjectSelect" class="form-select form-select-sm font-monospace" style="max-width: 220px;">
+          <option value="DS">CS2305 - Data Structures-I</option>
+          <option value="LDM">CS2302 - Logic Design &amp; Micro</option>
+          <option value="OOP">CS2303 - Object Oriented Prog</option>
+          <option value="DBMS">CS2304 - Database Mgmt Sys</option>
+          <option value="DM">MM0705 - Discrete Math</option>
+          <option value="CTC">HS2002 - Campus To Corp-1</option>
+          <option value="RAD">HS2001 - Reasoning &amp; Apt-3</option>
         </select>
       </div>
 
@@ -220,13 +224,13 @@ async function loadStudentReport(params = {}) {
   document.getElementById('rcOverallRank').textContent = `#${st.overall_rank} / ${st.total_students}`;
   document.getElementById('rcPercentile').textContent = `${st.overall_percentile}%`;
 
-  // Render 3 Course Cards
+  // Render All 7 Course Cards
   document.getElementById('rcSubjectsRow').innerHTML = res.subjects.map(sub => {
     const diff = (sub.composite_score - sub.class_avg.composite_score).toFixed(1);
     const diffLabel = diff >= 0 ? `+${diff}% vs avg` : `${diff}% vs avg`;
     const diffClass = diff >= 0 ? 'text-success' : 'text-danger';
     return `
-      <div class="col-md-4">
+      <div class="col-md-6 col-xl-4">
         <div class="game-card h-100">
           <div class="d-flex justify-content-between align-items-start mb-2">
             <div>

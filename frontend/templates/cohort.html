@@ -43,10 +43,14 @@
     <div class="col-md-2">
       <label class="form-label small fw-bold text-muted font-monospace mb-1">Subject</label>
       <select id="cohortSubject" class="form-select form-select-sm font-monospace">
-        <option value="ALL" selected>All 3 Subjects</option>
-        <option value="DS">CS201 - DS</option>
-        <option value="COA">CS202 - COA</option>
-        <option value="DM">CS203 - DM</option>
+        <option value="ALL" selected>All 7 Subjects</option>
+        <option value="DS">CS2305 - Data Structures-I</option>
+        <option value="LDM">CS2302 - Logic Design &amp; Micro</option>
+        <option value="OOP">CS2303 - Object Oriented Prog</option>
+        <option value="DBMS">CS2304 - Database Mgmt Sys</option>
+        <option value="DM">MM0705 - Discrete Math</option>
+        <option value="CTC">HS2002 - Campus to Corp-1</option>
+        <option value="RAD">HS2001 - Reasoning &amp; Apt-3</option>
       </select>
     </div>
     <div class="col-md-2">
@@ -103,7 +107,7 @@
           <th>PRN &amp; Roll</th>
           <th>Student Name</th>
           <th>Div / Batch</th>
-          <th>DS / COA / DM</th>
+          <th>All 7 Courses (%)</th>
           <th>Overall %</th>
           <th>SGPA</th>
           <th>Attendance</th>
@@ -242,6 +246,11 @@ function renderCohortTable() {
       ? '<span class="badge bg-danger">At-Risk</span>'
       : (s.risk === 'Watch' ? '<span class="badge bg-warning">Watch</span>' : '<span class="badge bg-success bg-opacity-10 text-success">On-Track</span>');
 
+    const cs = s.course_scores || {};
+    const courseChips = ['DS', 'LDM', 'OOP', 'DBMS', 'DM', 'CTC', 'RAD'].map(k =>
+      `<span class="badge bg-light text-dark border font-monospace" style="font-size:0.7rem;">${k}: ${cs[k] ?? 0}</span>`
+    ).join(' ');
+
     return `
       <tr style="cursor:pointer;" onclick="if(!event.target.closest('button,a')) window.location.href='/student-profile?prn=' + encodeURIComponent('${s.prn}')">
         <td><strong class="font-monospace">#${s.rank}</strong></td>
@@ -259,10 +268,10 @@ function renderCohortTable() {
           </div>
         </td>
         <td>
-          <span class="badge bg-primary bg-opacity-10 text-primary">Div ${s.division}</span>
+          <span class="badge bg-primary bg-opacity-10 text-primary">${s.division}</span>
           <span class="badge bg-secondary bg-opacity-10 text-secondary">${s.batch || 'A1'}</span>
         </td>
-        <td class="font-monospace small">${s.ds_score}% / ${s.coa_score}% / ${s.dm_score}%</td>
+        <td style="min-width:210px;"><div class="d-flex flex-wrap gap-1">${courseChips}</div></td>
         <td><strong class="text-info">${s.composite_score}%</strong></td>
         <td><span class="score-pill-neutral">${s.sgpa}</span></td>
         <td>${eligBadge}</td>
@@ -296,8 +305,12 @@ document.getElementById('saveStudentBtn').addEventListener('click', async () => 
   }
   data.marks = {
     DS: { mse: 21, ese: 36, lab: 15, proj: 16 },
-    COA: { mse: 20, ese: 35, lab: 15, proj: 15 },
-    DM: { mse: 22, ese: 37, lab: 16, proj: 16 }
+    LDM: { mse: 20.5, ese: 35.5, lab: 15, proj: 15.5 },
+    OOP: { mse: 21.5, ese: 37, lab: 16, proj: 16 },
+    DBMS: { mse: 21, ese: 36.5, lab: 15.5, proj: 16 },
+    DM: { mse: 20, ese: 35, lab: 15, proj: 15 },
+    CTC: { mse: 22.5, ese: 38.5, lab: 17, proj: 17 },
+    RAD: { mse: 22, ese: 38, lab: 16.5, proj: 16.5 }
   };
   const res = await apiFetch('/api/students/add', { method: 'POST', body: JSON.stringify(data) });
   if (res.status === 'success') {

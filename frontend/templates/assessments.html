@@ -45,9 +45,13 @@
         <div class="col-md-4">
           <label class="form-label small fw-bold text-muted font-monospace mb-1">Target Course</label>
           <select id="courseSelect" class="form-select form-select-sm font-monospace">
-            <option value="DS">CS201 - Data Structures</option>
-            <option value="COA">CS202 - Computer Organization &amp; Arch</option>
-            <option value="DM">CS203 - Discrete Mathematics</option>
+            <option value="DS">CS2305 - Data Structures-I (DS)</option>
+            <option value="LDM">CS2302 - Logic Design &amp; Microprocessor (LDM)</option>
+            <option value="OOP">CS2303 - Object Oriented Programming (OOP)</option>
+            <option value="DBMS">CS2304 - Database Management System (DBMS)</option>
+            <option value="DM">MM0705 - Discrete Mathematics (DM)</option>
+            <option value="CTC">HS2002 - From Campus To Corporate - 1 (CTC)</option>
+            <option value="RAD">HS2001 - Reasoning &amp; Aptitude Dev - 3 (RAD)</option>
           </select>
         </div>
         <div class="col-md-4">
@@ -146,7 +150,7 @@
       <div class="row g-3 align-items-center">
         <div class="col-md-4">
           <select id="attFilter" class="form-select form-select-sm font-monospace">
-            <option value="ALL">All Students (75)</option>
+            <option value="ALL">All Students</option>
             <option value="SHORTAGE">Attendance Shortage (&lt; 75%)</option>
             <option value="ELIGIBLE">Eligible (&gt;= 75% or Condoned)</option>
           </select>
@@ -340,8 +344,9 @@ document.getElementById('loadSampleCsvBtn').addEventListener('click', () => {
   document.getElementById('csvTextarea').value =
     'PRN,Subject,MSE,ESE,LAB,PROJ\n' +
     '1251070042,DS,25,42,17,18\n' +
-    '1251070039,COA,24,41,16,17\n' +
-    '9999999999,DS,20,30,15,15\n' +
+    '1251070039,LDM,24,41,16,17\n' +
+    '1251070804,OOP,23,40,16,16\n' +
+    '9999999999,DBMS,20,30,15,15\n' +
     '1251070041,DM,35,40,15,15';
 });
 

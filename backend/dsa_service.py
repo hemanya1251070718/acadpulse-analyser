@@ -2,6 +2,23 @@ import json
 import os
 import time
 
+try:
+    from courses_config import (
+        COURSES,
+        COURSE_KEYS,
+        COURSE_MAP,
+        FACULTY_MENTOR_POOL,
+        normalize_course_key,
+    )
+except ImportError:
+    from backend.courses_config import (
+        COURSES,
+        COURSE_KEYS,
+        COURSE_MAP,
+        FACULTY_MENTOR_POOL,
+        normalize_course_key,
+    )
+
 
 def get_engine_path():
     candidates = ["engine_api", "engine_api.exe"]
@@ -251,13 +268,14 @@ class DSAService:
         formula="(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)",
         algorithm="heapsort",
     ):
+        subject = normalize_course_key(subject)
         ranked = []
         postfix_str = " ".join(cls.infix_to_postfix(formula))
 
         for s in students:
             marks_dict = s.get("marks", {})
             if subject == "ALL":
-                courses = [c for c in ("DS", "COA", "DM") if c in marks_dict]
+                courses = [c for c in COURSE_KEYS if c in marks_dict]
                 if courses:
                     mse = round(sum(marks_dict[c].get("mse", 0.0) for c in courses) / len(courses), 2)
                     ese = round(sum(marks_dict[c].get("ese", 0.0) for c in courses) / len(courses), 2)
@@ -615,15 +633,11 @@ class DSAService:
             target_student = next((s for s in students if s.get("prn") == top_prn), students[0])
 
         target_prn = target_student["prn"]
-        course_labels = {
-            "DS": "CS201 - Data Structures",
-            "COA": "CS202 - Computer Architecture",
-            "DM": "CS203 - Discrete Mathematics",
-        }
 
         subjects_summary = []
         total_pct_sum = 0.0
-        for code in ("DS", "COA", "DM"):
+        for cmeta in COURSES:
+            code = cmeta["key"]
             ranked, _ = cls.rank_students(students, subject=code)
             entry = next((r for r in ranked if r["prn"] == target_prn), ranked[0])
             class_avg_score = round(sum(r["composite_score"] for r in ranked) / len(ranked), 2)
@@ -635,7 +649,8 @@ class DSAService:
 
             subjects_summary.append({
                 "code": code,
-                "name": course_labels[code],
+                "course_code": cmeta["code"],
+                "name": cmeta["label"],
                 "mse": entry["mse"],
                 "ese": entry["ese"],
                 "lab": entry["lab"],
@@ -656,7 +671,7 @@ class DSAService:
 
         overall_ranked, _ = cls.rank_students(students, subject="ALL")
         overall_entry = next((r for r in overall_ranked if r["prn"] == target_prn), overall_ranked[0])
-        overall_score = round(total_pct_sum / 3.0, 2)
+        overall_score = round(total_pct_sum / len(COURSES), 2)
         overall_sgpa = round(min(10.0, max(4.0, overall_score / 10.0)), 2)
 
         # Nearby cohort peers in +/- 6% BST bracket
@@ -749,46 +764,44 @@ class DSAService:
         interventions = interventions or {}
         condonations = condonations or {}
 
-        all_ds, _ = cls.rank_students(students, subject="DS")
-        all_coa, _ = cls.rank_students(students, subject="COA")
-        all_dm, _ = cls.rank_students(students, subject="DM")
+        sub_maps = {}
+        for ck in COURSE_KEYS:
+            ranked_sub, _ = cls.rank_students(students, subject=ck)
+            sub_maps[ck] = {r["prn"]: r for r in ranked_sub}
+
         all_overall, _ = cls.rank_students(students, subject="ALL")
 
-        ds_map = {r["prn"]: r for r in all_ds}
-        coa_map = {r["prn"]: r for r in all_coa}
-        dm_map = {r["prn"]: r for r in all_dm}
+        mentors_by_sub = {ck: [m for m in FACULTY_MENTOR_POOL if m["subject"] == ck] for ck in COURSE_KEYS}
 
         flagged = []
-        course_risk_counts = {"DS": 0, "COA": 0, "DM": 0}
+        course_risk_counts = {ck: 0 for ck in COURSE_KEYS}
         low_att_count = 0
         recovered_count = 0
-        mentor_rr = {"DS": 0, "COA": 0, "DM": 0}
+        mentor_rr = {ck: 0 for ck in COURSE_KEYS}
 
         for item in all_overall:
             if division != "ALL" and item["division"] != division:
                 continue
 
             prn = item["prn"]
-            ds_sc = ds_map[prn]["composite_score"]
-            coa_sc = coa_map[prn]["composite_score"]
-            dm_sc = dm_map[prn]["composite_score"]
+            sub_scores = {ck: sub_maps[ck][prn]["composite_score"] for ck in COURSE_KEYS}
             att = item["attendance"]
             is_condoned = bool(condonations.get(str(prn), {}).get("granted", False))
 
-            if ds_sc < threshold: course_risk_counts["DS"] += 1
-            if coa_sc < threshold: course_risk_counts["COA"] += 1
-            if dm_sc < threshold: course_risk_counts["DM"] += 1
-            if att < attendance_min and not is_condoned: low_att_count += 1
+            for ck in COURSE_KEYS:
+                if sub_scores[ck] < threshold:
+                    course_risk_counts[ck] += 1
+            if att < attendance_min and not is_condoned:
+                low_att_count += 1
 
             reasons = []
             if item["composite_score"] < threshold:
                 reasons.append("Low Score")
-            if min(ds_sc, coa_sc, dm_sc) < threshold - 5:
+            if min(sub_scores.values()) < threshold - 5:
                 reasons.append("Subject Slip")
             if att < attendance_min and not is_condoned:
                 reasons.append("Attendance Shortage")
 
-            # Check if student has logged interventions and recovered
             inv = interventions.get(str(prn), {"alerts": [], "actions": [], "baseline_score": None})
             baseline = inv.get("baseline_score")
             has_recovered = baseline is not None and item["composite_score"] >= threshold and (att >= attendance_min or is_condoned)
@@ -796,7 +809,7 @@ class DSAService:
                 recovered_count += 1
 
             if reasons or baseline is not None:
-                sub_pairs = [("DS", ds_sc, ds_map[prn]), ("COA", coa_sc, coa_map[prn]), ("DM", dm_sc, dm_map[prn])]
+                sub_pairs = [(ck, sub_scores[ck], sub_maps[ck][prn]) for ck in COURSE_KEYS]
                 weak_code, weak_score, weak_rec = min(sub_pairs, key=lambda x: x[1])
 
                 comp_pcts = {
@@ -810,7 +823,7 @@ class DSAService:
                 needed_ese_marks = round(min(50.0, (needed_ese_pct / 100.0) * 50.0), 1)
 
                 # Assign 1 dedicated faculty mentor from the student's weakest subject
-                teachers = cls.FACULTY_MENTORS[weak_code]
+                teachers = mentors_by_sub.get(weak_code) or FACULTY_MENTOR_POOL
                 teacher_pick = teachers[mentor_rr[weak_code] % len(teachers)]
                 mentor_rr[weak_code] += 1
 
@@ -824,6 +837,7 @@ class DSAService:
                     priority = "Moderate"
 
                 delta_score = round(item["composite_score"] - baseline, 2) if baseline is not None else None
+                at_risk_subjects = [ck for ck in COURSE_KEYS if sub_scores[ck] < threshold]
 
                 flagged.append({
                     "prn": prn,
@@ -835,10 +849,10 @@ class DSAService:
                     "sgpa": item["sgpa"],
                     "attendance": att,
                     "condoned": is_condoned,
-                    "ds_score": ds_sc,
-                    "coa_score": coa_sc,
-                    "dm_score": dm_sc,
+                    "course_scores": sub_scores,
+                    "at_risk_subjects": at_risk_subjects,
                     "weakest_subject": weak_code,
+                    "weakest_subject_label": COURSE_MAP[weak_code]["label"],
                     "weakest_score": weak_score,
                     "weakest_component": weak_comp,
                     "target_ese_marks": needed_ese_marks,
@@ -870,6 +884,7 @@ class DSAService:
 
         return {
             "status": "success",
+            "courses": COURSES,
             "summary": {
                 "total_scoped": total_scoped,
                 "flagged_count": active_risk_count,
@@ -921,13 +936,14 @@ class DSAService:
                 continue
 
             prn = cols[0].strip()
-            sub = cols[1].strip().upper()
+            raw_sub = cols[1].strip().upper()
+            sub = "LDM" if raw_sub == "COA" else raw_sub
             st = lookup_prn(prn)
             if not st:
                 error_rows.append({"line": line_no, "raw": ",".join(cols), "error": f"Unknown PRN '{prn}'"})
                 continue
-            if sub not in ("DS", "COA", "DM"):
-                error_rows.append({"line": line_no, "raw": ",".join(cols), "error": f"Invalid Subject '{sub}' (use DS, COA, or DM)"})
+            if sub not in COURSE_MAP:
+                error_rows.append({"line": line_no, "raw": ",".join(cols), "error": f"Invalid Subject '{raw_sub}' (use {', '.join(COURSE_KEYS)})"})
                 continue
             try:
                 mse = round(float(cols[2]), 1)
@@ -968,22 +984,21 @@ class DSAService:
     def build_cohort_unified(cls, students, subject="ALL", formula="(MSE * 0.3) + (ESE * 0.5) + (LAB * 0.2)", algorithm="heapsort", condonations=None):
         condonations = condonations or {}
         ranked, algo_meta = cls.rank_students(students, subject=subject, formula=formula, algorithm=algorithm)
-        ds_ranked, _ = cls.rank_students(students, subject="DS", formula=formula)
-        coa_ranked, _ = cls.rank_students(students, subject="COA", formula=formula)
-        dm_ranked, _ = cls.rank_students(students, subject="DM", formula=formula)
+        sub_maps = {}
+        for ck in COURSE_KEYS:
+            r_sub, _ = cls.rank_students(students, subject=ck, formula=formula)
+            sub_maps[ck] = {str(r["prn"]): r["composite_score"] for r in r_sub}
 
-        ds_map = {r["prn"]: r["composite_score"] for r in ds_ranked}
-        coa_map = {r["prn"]: r["composite_score"] for r in coa_ranked}
-        dm_map = {r["prn"]: r["composite_score"] for r in dm_ranked}
         raw_map = {str(s.get("prn")): s for s in students}
 
         for r in ranked:
             prn = str(r["prn"])
             raw = raw_map.get(prn, {})
             r["email"] = raw.get("email", "")
-            r["ds_score"] = ds_map.get(prn, 0.0)
-            r["coa_score"] = coa_map.get(prn, 0.0)
-            r["dm_score"] = dm_map.get(prn, 0.0)
+            r["course_scores"] = {ck: sub_maps[ck].get(prn, 0.0) for ck in COURSE_KEYS}
+            for ck in COURSE_KEYS:
+                r[f"{ck.lower()}_score"] = r["course_scores"][ck]
+            r["coa_score"] = r["course_scores"].get("LDM", 0.0)
             att = r.get("attendance", 0.0)
             cond = condonations.get(prn, {})
             if att >= 75.0:
@@ -1030,15 +1045,18 @@ class DSAService:
             elif sc >= 40: grades["C (40-49)"] += 1
             else: grades["F (<40)"] += 1
 
-        # Subject-wise stats
+        # Subject-wise stats across all 7 courses
         course_stats = []
-        for code, cname in (("DS", "CS201 - Data Structures"), ("COA", "CS202 - Computer Architecture"), ("DM", "CS203 - Discrete Mathematics")):
+        for cmeta in COURSES:
+            code = cmeta["key"]
+            cname = cmeta["label"]
             r_sub, _ = cls.rank_students(students, subject=code)
             scores = [x["composite_score"] for x in r_sub]
             sub_pass = sum(1 for sc in scores if sc >= 40.0)
             sub_dist = sum(1 for sc in scores if sc >= 75.0)
             course_stats.append({
                 "code": code,
+                "course_code": cmeta["code"],
                 "name": cname,
                 "highest": max(scores),
                 "mean": round(sum(scores) / len(scores), 2),

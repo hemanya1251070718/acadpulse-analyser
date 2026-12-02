@@ -2,6 +2,11 @@ from flask import Blueprint, render_template, request, jsonify, Response
 from data_manager import DataManager
 from dsa_service import DSAService
 
+try:
+    from courses_config import COURSES, COURSE_KEYS, DIVISIONS
+except ImportError:
+    from backend.courses_config import COURSES, COURSE_KEYS, DIVISIONS
+
 api = Blueprint("api", __name__)
 
 # ==========================================================
@@ -22,9 +27,12 @@ def dashboard_summary():
     at_risk_count = sum(1 for s in cohort if s["risk"] == "At-Risk")
     shortage_count = sum(1 for s in cohort if s["eligibility"] == "Shortage (<75%)")
 
-    ds_avg = round(sum(s["ds_score"] for s in cohort) / len(cohort), 1) if cohort else 0
-    coa_avg = round(sum(s["coa_score"] for s in cohort) / len(cohort), 1) if cohort else 0
-    dm_avg = round(sum(s["dm_score"] for s in cohort) / len(cohort), 1) if cohort else 0
+    course_averages = {}
+    for ck in COURSE_KEYS:
+        course_averages[ck] = round(
+            sum(s.get("course_scores", {}).get(ck, 0.0) for s in cohort) / len(cohort), 1
+        ) if cohort else 0.0
+    course_averages["COA"] = course_averages.get("LDM", 0.0)
 
     dist = {"90-100": 0, "75-89": 0, "60-74": 0, "40-59": 0, "Below 40": 0}
     for s in cohort:
@@ -44,11 +52,20 @@ def dashboard_summary():
             "pass_rate": pass_rate,
             "at_risk_count": at_risk_count,
             "shortage_count": shortage_count,
-            "course_averages": {"DS": ds_avg, "COA": coa_avg, "DM": dm_avg},
+            "course_averages": course_averages,
+            "courses": COURSES,
             "distribution": dist,
             "recent_audit": DataManager.get_audit_logs()[:5],
             "divisions": DataManager.get_divisions(),
         }
+    })
+
+@api.route("/courses", methods=["GET"])
+def courses_list():
+    return jsonify({
+        "status": "success",
+        "data": COURSES,
+        "divisions": DataManager.get_divisions(),
     })
 
 @api.route("/students/list", methods=["GET"])

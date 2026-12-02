@@ -190,19 +190,26 @@ async function loadRadar() {
   document.getElementById('radRecoveredCount').textContent = s.recovered_count || 0;
   document.getElementById('radQueueCount').textContent = `${currentFlagged.length} student(s) in workflow`;
 
-  const courses = [
-    { name: 'CS201 - Data Structures', count: s.course_risks.DS },
-    { name: 'CS202 - Computer Architecture', count: s.course_risks.COA },
-    { name: 'CS203 - Discrete Mathematics', count: s.course_risks.DM },
-  ];
-  document.getElementById('courseRiskBars').innerHTML = courses.map(c => {
-    const pct = s.total_scoped ? Math.round((c.count / s.total_scoped) * 100) : 0;
+  const coursesList = Array.isArray(res.courses) && res.courses.length
+    ? res.courses
+    : [
+        { key: 'DS', label: 'CS2305 - Data Structures-I' },
+        { key: 'LDM', label: 'CS2302 - Logic Design & Micro' },
+        { key: 'OOP', label: 'CS2303 - Object Oriented Prog' },
+        { key: 'DBMS', label: 'CS2304 - Database Mgmt Sys' },
+        { key: 'DM', label: 'MM0705 - Discrete Math' },
+        { key: 'CTC', label: 'HS2002 - Campus To Corp-1' },
+        { key: 'RAD', label: 'HS2001 - Reasoning & Apt-3' }
+      ];
+  document.getElementById('courseRiskBars').innerHTML = coursesList.map(c => {
+    const count = (s.course_risks && s.course_risks[c.key]) || 0;
+    const pct = s.total_scoped ? Math.round((count / s.total_scoped) * 100) : 0;
     return `
-      <div class="col-md-4">
-        <div class="p-3 rounded bg-light border">
-          <div class="d-flex justify-content-between small fw-bold mb-2">
-            <span>${c.name}</span>
-            <span class="font-monospace text-danger">${c.count} students (${pct}%)</span>
+      <div class="col-md-4 col-lg-3">
+        <div class="p-3 rounded bg-light border h-100">
+          <div class="d-flex justify-content-between small fw-bold mb-2 gap-2">
+            <span>${c.label}</span>
+            <span class="font-monospace text-danger">${count} (${pct}%)</span>
           </div>
           <div class="stat-meter-track">
             <div class="stat-meter-fill fill-danger" style="width: ${Math.min(100, pct * 2)}%"></div>

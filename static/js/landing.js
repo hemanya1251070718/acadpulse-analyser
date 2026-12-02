@@ -90,10 +90,18 @@ async function hydrateOverviewTelemetry() {
     setText('lpAtRiskCount', d.at_risk_count);
     setText('lpShortageCount', d.shortage_count);
 
-    // Subject averages (anonymized aggregate institutional benchmarks)
+    // Subject averages (anonymized aggregate institutional benchmarks across all 7 courses)
     const ca = d.course_averages || {};
+    const chipsContainer = document.getElementById('lpCourseAvgChips');
+    if (chipsContainer) {
+      const keys = ['DS', 'LDM', 'OOP', 'DBMS', 'DM', 'CTC', 'RAD'];
+      chipsContainer.innerHTML = keys
+        .filter(k => ca[k] !== undefined)
+        .map(k => `<span class="badge bg-light text-dark border font-monospace" style="font-size:0.72rem;">${k}: ${ca[k]}%</span>`)
+        .join('');
+    }
     setText('lpAvgDS', `${ca.DS || 0}%`);
-    setText('lpAvgCOA', `${ca.COA || 0}%`);
+    setText('lpAvgCOA', `${ca.LDM || ca.COA || 0}%`);
     setText('lpAvgDM', `${ca.DM || 0}%`);
 
     const auditContainer = document.getElementById('lpRecentAuditList');
